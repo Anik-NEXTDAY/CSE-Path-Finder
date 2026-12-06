@@ -1,0 +1,160 @@
+class AssignmentTemplateItem {
+  final String id;
+  final String titleEn;
+  final String titleBn;
+  final String field;
+  final String careerRole;
+  final String whySelected;
+  final String learnedSoFar;
+  final String personalInterests;
+  final String questionsDifficulties;
+  final String defaultDescription;
+  final List<String> sampleAttachments;
+  final List<String> sampleLinks;
+
+  const AssignmentTemplateItem({
+    required this.id,
+    required this.titleEn,
+    required this.titleBn,
+    required this.field,
+    required this.careerRole,
+    required this.whySelected,
+    required this.learnedSoFar,
+    required this.personalInterests,
+    required this.questionsDifficulties,
+    required this.defaultDescription,
+    this.sampleAttachments = const [],
+    this.sampleLinks = const [],
+  });
+}
+
+class AssignmentTemplatesData {
+  static const List<AssignmentTemplateItem> templates = [
+    AssignmentTemplateItem(
+      id: 'template_field_exploration',
+      titleEn: 'CSE Field Exploration',
+      titleBn: 'সিএসই ফিল্ড অন্বেষণ',
+      field: 'Artificial Intelligence',
+      careerRole: 'AI Research Assistant / ML Engineer',
+      whySelected: 'Fascinated by how intelligent agents and neural networks perceive patterns and solve real-world automation challenges.',
+      learnedSoFar: 'Completed fundamental Discrete Math, Python programming, Numpy, Pandas, and introductory supervised machine learning algorithms.',
+      personalInterests: 'Natural Language Processing for low-resource languages like Bengali and Computer Vision in healthcare diagnosis.',
+      questionsDifficulties: 'How do I bridge the gap between basic ML theory and training large production models on constrained student hardware?',
+      defaultDescription: 'This exploration explores the primary sub-domains of Artificial Intelligence (Machine Learning, Deep Learning, NLP, Robotics). I mapped university syllabus courses to industry expectations and outlined my exploratory plan for the next 6 months.',
+      sampleAttachments: ['AI_Field_Mapping_Report.pdf', 'Bengali_NLP_Survey.docx'],
+      sampleLinks: ['https://github.com/bangla-nlp-explore', 'https://kaggle.com/student-demo'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_career_interest',
+      titleEn: 'Career Interest Explanation',
+      titleBn: 'ক্যারিয়ার আগ্রহ বিশ্লেষণ',
+      field: 'Software Engineering',
+      careerRole: 'Full-Stack Software Engineer',
+      whySelected: 'I enjoy translating complex user problems into intuitive web and mobile architectures, seeing end-users benefit directly from software.',
+      learnedSoFar: 'Object-Oriented Programming (Java/C++), Data Structures, REST APIs, Git version control, and relational database design in PostgreSQL.',
+      personalInterests: 'Clean Architecture, microservices communication, system scalability, and building robust web applications.',
+      questionsDifficulties: 'Should I prioritize deepening backend engineering (Go/Docker) or full-stack versatility (Flutter/React) during my 2nd year?',
+      defaultDescription: 'An analytical paper detailing why I aspire to be a Full-Stack Software Engineer. It evaluates entry-level expectations at local Bangladeshi tech companies and remote global opportunities, including self-assessment of required proficiencies.',
+      sampleAttachments: ['FullStack_Career_Matrix.pdf'],
+      sampleLinks: ['https://github.com/my-portfolio-app'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_specialization',
+      titleEn: 'Specialization Selection',
+      titleBn: 'স্পেশালাইজেশন নির্বাচন',
+      field: 'Cybersecurity',
+      careerRole: 'Information Security Analyst / Pentester',
+      whySelected: 'Given increasing digital banking and national infrastructure digitization in Bangladesh, securing software systems is crucial.',
+      learnedSoFar: 'Computer Networking (OSI model, TCP/IP, Wireshark packet capture), Linux terminal administration, and basic cryptographic hashing.',
+      personalInterests: 'Web application security testing (OWASP Top 10), Network Defense, and reverse engineering binary exploits.',
+      questionsDifficulties: 'Which certification route should a Bangladeshi student pursue first (Security+, eJPT, or CEH) alongside academic coursework?',
+      defaultDescription: 'My justification for choosing Cybersecurity as my primary undergraduate specialization over general software development, including my lab practice setup with virtual machines.',
+      sampleAttachments: ['CyberSec_Lab_Setup_Guide.pdf'],
+      sampleLinks: ['https://tryhackme.com/p/studentProfile'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_learning_roadmap',
+      titleEn: 'Personal Learning Roadmap',
+      titleBn: 'ব্যক্তিগত লার্নিং রোডম্যাপ',
+      field: 'Data & Analytics',
+      careerRole: 'Data Scientist / Business Intelligence Engineer',
+      whySelected: 'I want to help financial institutions and startups extract predictive insights from data rather than guessing business directions.',
+      learnedSoFar: 'Probability & Statistics for Computing, SQL queries, Data visualization with Matplotlib/Seaborn, and basic linear regression.',
+      personalInterests: 'Time-series forecasting, algorithmic trading models, and financial fraud detection pipelines.',
+      questionsDifficulties: 'How can I ensure my undergraduate math foundation matches the rigorous linear algebra required for advanced data science?',
+      defaultDescription: 'A semester-by-semester 4-year learning roadmap aligning academic CSE university courses with independent open-source projects, competitions, and technical reading.',
+      sampleAttachments: ['4Year_DataScience_Roadmap.pdf'],
+      sampleLinks: ['https://github.com/student-data-roadmap'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_skill_plan',
+      titleEn: 'Skill Development Plan',
+      titleBn: 'দক্ষতা উন্নয়ন পরিকল্পনা',
+      field: 'Networking & Infrastructure',
+      careerRole: 'Cloud DevOps Engineer / SRE',
+      whySelected: 'Automation of CI/CD pipelines and high-availability cloud infrastructure excites me more than pure application front-end development.',
+      learnedSoFar: 'Operating Systems concepts (threads, memory allocation), Bash scripting, Docker containerization, and basic AWS EC2 setup.',
+      personalInterests: 'Kubernetes orchestration, Terraform infrastructure-as-code, and zero-downtime deployment strategies.',
+      questionsDifficulties: 'What is the most cost-effective way for university students in Bangladesh to gain hands-on production cloud architecture experience?',
+      defaultDescription: 'A 12-week intensive skill development timetable targeting container orchestration, CI/CD with GitHub Actions, and Linux server hardening.',
+      sampleAttachments: ['DevOps_12Week_Syllabus.pdf'],
+      sampleLinks: ['https://github.com/devops-student-pipeline'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_project_proposal',
+      titleEn: 'Project Proposal',
+      titleBn: 'প্রজেক্ট প্রস্তাবনা',
+      field: 'Interdisciplinary Computing',
+      careerRole: 'Biomedical Informatics Software Developer',
+      whySelected: 'Bridging healthcare data with computational algorithms can dramatically improve early disease screening across rural clinics in Bangladesh.',
+      learnedSoFar: 'Data structures, algorithm complexity analysis, Python backend, SQLite, and preliminary image classification algorithms.',
+      personalInterests: 'Mobile tele-health diagnostics, offline-first applications, and federated learning for privacy-preserving clinical records.',
+      questionsDifficulties: 'What ethical and dataset privacy regulations should I account for when gathering medical image samples in Bangladesh?',
+      defaultDescription: 'Formal project proposal for an offline-first mobile healthcare screening tool with automated symptom assessment and physician triage.',
+      sampleAttachments: ['TeleHealth_Project_Proposal.pdf', 'Architecture_Diagram.png'],
+      sampleLinks: ['https://github.com/telehealth-bd-proposal'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_research_proposal',
+      titleEn: 'Research Interest Proposal',
+      titleBn: 'গবেষণা আগ্রহ প্রস্তাবনা',
+      field: 'Computer Systems & Hardware',
+      careerRole: 'Embedded Systems & IoT Researcher',
+      whySelected: 'Desire to optimize energy-efficient hardware and smart agriculture sensors for high-humidity climates.',
+      learnedSoFar: 'Microprocessors & Interfacing (8086), C/C++ programming for microcontrollers, UART/I2C communication, and circuit breadboarding.',
+      personalInterests: 'Edge AI inference on low-power RISC-V microcontrollers and mesh sensor networks for agricultural soil monitoring.',
+      questionsDifficulties: 'How to structure literature reviews and select top-tier IEEE/ACM conference venues for undergraduate hardware research submissions?',
+      defaultDescription: 'Undergraduate research proposal investigating low-power sensory edge computing for automated flood warning systems in the delta basin.',
+      sampleAttachments: ['IoT_Research_Literature_Review.pdf'],
+      sampleLinks: ['https://github.com/iot-research-bd'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_higher_studies',
+      titleEn: 'Higher Studies Preparation Plan',
+      titleBn: 'উচ্চশিক্ষা প্রস্তুতি পরিকল্পনা',
+      field: 'Artificial Intelligence',
+      careerRole: 'Graduate Research Scholar (M.Sc / Ph.D)',
+      whySelected: 'Committed to pursuing advanced graduate research in machine learning at top institutions in Germany, the US, or Japan.',
+      learnedSoFar: 'Completed 60 academic credits with 3.8+ CGPA, IELTS academic preparation (target 7.5+), and introductory research methodology.',
+      personalInterests: 'Explainable AI (XAI), Reinforcement Learning in autonomous robotics, and geometric deep learning.',
+      questionsDifficulties: 'When is the optimal time in undergraduate 3rd vs 4th year to reach out to international professors for research assistantships?',
+      defaultDescription: 'Comprehensive timeline targeting DAAD EPOS, Erasmus Mundus, and Fulbright scholarship application deadlines, GRE/IELTS milestones, and Professor cold-email templates.',
+      sampleAttachments: ['Higher_Studies_Target_Universities.pdf', 'Academic_CV_Draft.pdf'],
+      sampleLinks: ['https://linkedin.com/in/studentProfile'],
+    ),
+    AssignmentTemplateItem(
+      id: 'template_career_goal',
+      titleEn: 'Career Goal Assessment',
+      titleBn: 'ক্যারিয়ার লক্ষ্য মূল্যায়ন',
+      field: 'Software Engineering',
+      careerRole: 'Senior Solutions Architect (5-Year Goal)',
+      whySelected: 'Setting concrete 3-year and 5-year benchmarks helps keep daily undergraduate study focused and intentional.',
+      learnedSoFar: 'Database management systems, Algorithms, Web technologies, and 3 production-grade semester coursework projects.',
+      personalInterests: 'System design, team technical leadership, tech community mentorship, and building open-source developer tooling.',
+      questionsDifficulties: 'How do tech managers differentiate between intermediate engineers and early architect candidates during technical interviews?',
+      defaultDescription: 'A self-reflective 5-year roadmap moving from Junior Developer through Mid-Level Engineer to Systems Architect, defining milestones for open-source contributions, technical blog writing, and system design mastery.',
+      sampleAttachments: ['5Year_Career_Milestones.pdf'],
+      sampleLinks: ['https://my-tech-blog-demo.dev'],
+    ),
+  ];
+}
