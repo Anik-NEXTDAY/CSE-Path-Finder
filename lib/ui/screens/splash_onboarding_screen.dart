@@ -55,6 +55,7 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
   String _studentName = '';
   String _studentEmail = '';
   String _studentPassword = '';
+  String _studentPreferredId = '';
   String _selectedLevel = '1st Year CSE';
   int _selectedSemester = 1;
   String _targetTrack = 'Software Engineer';
@@ -118,9 +119,37 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
       return;
     }
 
+    String? normalizedStudentId;
+    if (_selectedRole == UserRole.student) {
+      final idError = AccountProvider.validateCustomStudentId(
+        _studentPreferredId,
+        isBangla: isBangla,
+      );
+      if (idError != null) {
+        setState(() => _authError = idError);
+        return;
+      }
+      normalizedStudentId = AccountProvider.normalizeCustomStudentId(
+        _studentPreferredId,
+      );
+    }
+
     setState(() => _isSendingOtp = true);
 
     try {
+      if (_selectedRole == UserRole.student && normalizedStudentId != null) {
+        final isAvailable = await accountProvider.isStudentIdAvailableAsync(
+          normalizedStudentId,
+        );
+        if (!isAvailable) {
+          throw Exception(
+            isBangla
+                ? 'এই স্টুডেন্ট আইডি ($normalizedStudentId) ইতিমধ্যেই ব্যবহৃত হয়েছে। অন্য আইডি দিন।'
+                : 'Student ID "$normalizedStudentId" is already in use. Please choose another ID.',
+          );
+        }
+      }
+
       // 1. Create real Supabase Auth user with email + password
       //    (automatically sends 6-digit Confirm Signup OTP when email confirmation is enabled)
       final authResponse = await Supabase.instance.client.auth.signUp(
@@ -129,6 +158,7 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
         data: {
           'name': targetName,
           'role': _selectedRole.name,
+          'student_id': ?normalizedStudentId,
         },
       );
 
@@ -148,6 +178,7 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
           name: targetName,
           email: targetEmail,
           password: targetPassword,
+          customStudentId: normalizedStudentId,
           academicLevel: _selectedLevel,
           semester: _selectedSemester,
           department: _department,
@@ -821,6 +852,24 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                   ),
                 ),
                 onChanged: (val) => _studentPassword = val,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: _studentPreferredId,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: context.isBangla
+                      ? 'পছন্দের স্টুডেন্ট আইডি (কমপক্ষে ৬টি সংখ্যা)'
+                      : 'Preferred Student ID (min 6 digits)',
+                  hintText: context.isBangla
+                      ? 'যেমন: 2201045 বা CSE-STU-2201045'
+                      : 'e.g. 2201045 or CSE-STU-2201045',
+                  helperText: context.isBangla
+                      ? 'শুধুমাত্র শিক্ষার্থীদের জন্য (কমপক্ষে ৬টি সংখ্যা বাধ্যতামূলক)'
+                      : 'For Students only — minimum 6 digits required',
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                ),
+                onChanged: (val) => _studentPreferredId = val,
               ),
               const SizedBox(height: 12),
               Row(

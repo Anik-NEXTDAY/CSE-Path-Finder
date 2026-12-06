@@ -606,6 +606,20 @@ void main() {
       studentInstitution: 'BUET',
       targetCareerRole: 'ML Engineer',
     );
+    final teacherAccount = UserAccount(
+      id: 'tea_1',
+      role: UserRole.teacher,
+      authorizedRoles: [UserRole.teacher],
+      activeRole: UserRole.teacher,
+      name: 'Prof. Dr. Md. Kamruzzaman Bhuiyan',
+      email: 'kamruzzaman.bhuiyan@cse.buet.ac.bd',
+      studentId: '',
+      teacherId: 'CSE-TEA-90456',
+      designation: 'Professor & Head of Department',
+      institution: 'BUET',
+      officialEmail: 'kamruzzaman.bhuiyan@cse.buet.ac.bd',
+      verificationStatus: VerificationStatus.verified,
+    );
     final adminAccount = UserAccount(
       id: 'adm_1',
       role: UserRole.admin,
@@ -661,15 +675,51 @@ void main() {
     expect(find.text('kamruzzaman.bhuiyan@cse.buet.ac.bd'), findsOneWidget);
     expect(find.text('CSE-TEA-90456'), findsOneWidget);
 
-    // 3. ProfileSettingsScreen Edit Profile & Avatar sheet open cleanly without overflow
+    // 3. ProfileSettingsScreen Student OTP Edit Profile, Teacher non-ID edit & Change Password work cleanly
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await _seedFixtures(activeUser: studentAccount, lang: 'en');
     await tester.pumpWidget(_wrapWithProviders(const ProfileSettingsScreen()));
     await tester.pumpAndSettle();
 
+    expect(find.byIcon(Icons.edit_note_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Student Profile & ID'), findsOneWidget);
+    expect(find.text('Student ID (min 6 digits)'), findsOneWidget);
+    expect(find.text('Send Gmail OTP'), findsOneWidget);
+
+    await tester.tap(find.text('Send Gmail OTP'));
+    await tester.pumpAndSettle();
+    expect(find.text('6-Digit Gmail OTP'), findsOneWidget);
+    expect(find.text('Verify OTP & Save'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    final changePassTile = find.text('Change Login Password');
+    await tester.ensureVisible(changePassTile);
+    await tester.tap(changePassTile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send 6-Digit OTP to Gmail'), findsOneWidget);
+    await tester.tap(find.text('Send 6-Digit OTP to Gmail'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('6-Digit Gmail OTP'), findsOneWidget);
+    expect(find.text('Verify & Update'), findsOneWidget);
+
+    // Confirm Teacher cannot edit ID in ProfileSettingsScreen
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _seedFixtures(activeUser: teacherAccount, lang: 'en');
+    await tester.pumpWidget(_wrapWithProviders(const ProfileSettingsScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.edit_note_rounded), findsNothing);
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Student ID (min 6 digits)'), findsNothing);
   });
 }

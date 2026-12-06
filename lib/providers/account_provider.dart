@@ -99,8 +99,86 @@ class AccountProvider extends ChangeNotifier {
   }
 
   static String generateStudentId() {
-    final rand = 10000 + Random().nextInt(89999);
+    final rand = 100000 + Random().nextInt(900000);
     return 'CSE-STU-$rand';
+  }
+
+  /// Normalizes a student-chosen ID (trims whitespace and uppercases letters).
+  static String normalizeCustomStudentId(String raw) {
+    return raw.trim().toUpperCase();
+  }
+
+  /// Counts ASCII digits `0-9` inside [value].
+  static int countDigits(String value) {
+    return RegExp(r'[0-9]').allMatches(value).length;
+  }
+
+  /// Validates a student's custom preferred ID (must have at least 6 digits,
+  /// only letters/digits/hyphens, max 32 chars, and never mimic Teacher/Admin prefixes).
+  static String? validateCustomStudentId(
+    String raw, {
+    bool isBangla = false,
+  }) {
+    final normalized = normalizeCustomStudentId(raw);
+    if (normalized.isEmpty) {
+      return isBangla
+          ? 'অনুগ্রহ করে আপনার পছন্দের স্টুডেন্ট আইডি লিখুন'
+          : 'Please enter your preferred Student ID';
+    }
+    if (normalized.length > 32) {
+      return isBangla
+          ? 'স্টুডেন্ট আইডি সর্বোচ্চ ৩২ অক্ষরের হতে পারবে'
+          : 'Student ID must be at most 32 characters long';
+    }
+    if (!RegExp(r'^[A-Z0-9-]+$').hasMatch(normalized)) {
+      return isBangla
+          ? 'আইডিতে শুধু ইংরেজি অক্ষর, সংখ্যা (0-9) ও হাইফেন (-) ব্যবহার করুন'
+          : 'Student ID may only contain letters, digits (0-9), and hyphens (-)';
+    }
+    if (normalized.startsWith('CSE-TEA-') || normalized.startsWith('CSE-ADM-')) {
+      return isBangla
+          ? 'টিচার বা অ্যাডমিন আইডি ফরম্যাট ব্যবহার করা যাবে না'
+          : 'Student ID cannot use Teacher or Admin prefixes (CSE-TEA- / CSE-ADM-)';
+    }
+    if (countDigits(normalized) < 6) {
+      return isBangla
+          ? 'স্টুডেন্ট আইডিতে কমপক্ষে ৬টি সংখ্যা (digit) থাকতে হবে'
+          : 'Student ID must contain at least 6 digits (e.g. 2201045)';
+    }
+    return null;
+  }
+
+  /// Checks whether [rawId] is available (not used by another student locally or in Supabase).
+  Future<bool> isStudentIdAvailableAsync(
+    String rawId, {
+    String? excludeUserId,
+  }) async {
+    final normalized = normalizeCustomStudentId(rawId);
+    if (normalized.isEmpty) return false;
+
+    final takenLocally = _allAccounts.any(
+      (a) =>
+          (excludeUserId == null || a.id != excludeUserId) &&
+          a.studentId.trim().toUpperCase() == normalized,
+    );
+    if (takenLocally) return false;
+
+    if (SupabaseAuthService.isInitialized) {
+      try {
+        final existing = await Supabase.instance.client
+            .from('profiles')
+            .select('id')
+            .ilike('student_id', normalized)
+            .maybeSingle();
+        if (existing != null) {
+          final foundId = existing['id']?.toString();
+          if (excludeUserId == null || foundId != excludeUserId) {
+            return false;
+          }
+        }
+      } catch (_) {}
+    }
+    return true;
   }
 
   static String generateAdminId() {
@@ -131,6 +209,7 @@ class AccountProvider extends ChangeNotifier {
     required String name,
     required String email,
     String password = '',
+    String? customStudentId,
     String? academicLevel,
     int? semester,
     String? department,
@@ -156,6 +235,28 @@ class AccountProvider extends ChangeNotifier {
       throw Exception('An account with email "$email" already exists. Please login instead.');
     }
 
+    String assignedStudentId = '';
+    if (role == UserRole.student) {
+      if (customStudentId != null && customStudentId.trim().isNotEmpty) {
+        final validationError = validateCustomStudentId(customStudentId);
+        if (validationError != null) {
+          throw Exception(validationError);
+        }
+        final normalizedId = normalizeCustomStudentId(customStudentId);
+        final idTaken = _allAccounts.any(
+          (a) => a.studentId.trim().toUpperCase() == normalizedId,
+        );
+        if (idTaken) {
+          throw Exception(
+            'Student ID "$normalizedId" is already in use. Please choose another ID.',
+          );
+        }
+        assignedStudentId = normalizedId;
+      } else {
+        assignedStudentId = generateStudentId();
+      }
+    }
+
     final newId = 'acc_${role.name}_${DateTime.now().millisecondsSinceEpoch}';
     final generatedOtp = (100000 + Random().nextInt(900000)).toString();
     final now = DateTime.now();
@@ -173,7 +274,7 @@ class AccountProvider extends ChangeNotifier {
       verificationOtp: generatedOtp,
       otpSentAt: now,
       otpExpiresAt: now.add(const Duration(minutes: 10)),
-      studentId: role == UserRole.student ? generateStudentId() : '',
+      studentId: assignedStudentId,
       academicLevel: academicLevel ?? '1st Year CSE',
       semester: semester ?? 1,
       department: department ?? 'Department of Computer Science & Engineering',
@@ -225,6 +326,7 @@ class AccountProvider extends ChangeNotifier {
       localUser.emailVerifiedAt = DateTime.now();
       localUser.verificationOtp = null;
       localUser.otpExpiresAt = null;
+      localUser.otpSentAt = null;
       await StorageService.saveUserAccounts(_allAccounts);
       if (_currentUser?.id == localUser.id ||
           (_currentUser?.email.trim().toLowerCase() == cleanEmail)) {
@@ -284,7 +386,9 @@ class AccountProvider extends ChangeNotifier {
                 'name': resolvedName,
                 'student_id': (localUser != null && localUser.studentId.isNotEmpty)
                     ? localUser.studentId
-                    : (roleToPersist == 'student' ? generateStudentId() : null),
+                    : ((supaUser.userMetadata?['student_id']?.toString().trim().isNotEmpty ?? false)
+                        ? supaUser.userMetadata!['student_id'].toString().trim()
+                        : (roleToPersist == 'student' ? generateStudentId() : null)),
                 'teacher_id': (localUser != null && localUser.teacherId.isNotEmpty)
                     ? localUser.teacherId
                     : null,
@@ -313,8 +417,15 @@ class AccountProvider extends ChangeNotifier {
               await SupabaseAuthService.upsertProfile(payload);
             } else {
               // Update only non-privileged fields so protect_privileged_profile_fields trigger never rejects
+              final metaStudentId = supaUser.userMetadata?['student_id']?.toString().trim() ?? '';
+              final preferredStudentId = (localUser != null && localUser.studentId.isNotEmpty)
+                  ? localUser.studentId
+                  : metaStudentId;
+              final existingStuId = existing['student_id']?.toString().trim() ?? '';
               final safeUpdate = <String, dynamic>{
                 if (resolvedName != 'User') 'name': resolvedName,
+                if (existingStuId.isEmpty && preferredStudentId.isNotEmpty)
+                  'student_id': preferredStudentId,
                 'official_email': (localUser != null && localUser.officialEmail.isNotEmpty)
                     ? localUser.officialEmail
                     : (supaUser.email ?? cleanEmail),
@@ -363,6 +474,9 @@ class AccountProvider extends ChangeNotifier {
       r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
       caseSensitive: false,
     ).hasMatch(trimmed)) {
+      return true;
+    }
+    if (RegExp(r'^\d{6,}$').hasMatch(trimmed)) {
       return true;
     }
     return false;
@@ -626,7 +740,9 @@ class AccountProvider extends ChangeNotifier {
           avatarUrl: resolvedAvatar,
           isEmailVerified: true,
           emailVerifiedAt: DateTime.now(),
-          studentId: profile['student_id']?.toString() ?? '',
+          studentId: (profile['student_id']?.toString().trim().isNotEmpty ?? false)
+              ? profile['student_id'].toString().trim()
+              : (supaUser.userMetadata?['student_id']?.toString().trim() ?? ''),
           teacherId: profile['teacher_id']?.toString() ?? '',
           adminId: rawAdminId.isNotEmpty
               ? rawAdminId
@@ -968,6 +1084,13 @@ class AccountProvider extends ChangeNotifier {
         newPassword: newPassword,
       );
       await syncRoleFromSupabase();
+      final updatedHash = newPassword.hashCode.toString();
+      if (_currentUser != null) {
+        _currentUser!.passwordHash = updatedHash;
+        _updateAccountInList(_currentUser!);
+        await StorageService.saveActiveAccount(_currentUser);
+        await StorageService.saveUserAccounts(_allAccounts);
+      }
       await addAuditLog(
         action: 'PASSWORD_RESET_SUCCESS',
         details: 'Password successfully updated via Supabase for $cleanEmail',
@@ -1153,10 +1276,104 @@ class AccountProvider extends ChangeNotifier {
     return true;
   }
 
-  // Update Student Profile
-  Future<void> updateStudentProfile({
+  /// Sends a 6-digit verification OTP to the active user's Gmail before allowing
+  /// Student profile or Student ID modifications.
+  Future<String> sendProfileUpdateOtp({bool isResend = false}) async {
+    final user = _activeAccount;
+    final cleanEmail = user.email.trim().toLowerCase();
+    if (!validateEmail(cleanEmail)) {
+      throw Exception('A valid verified Gmail address is required.');
+    }
+
+    if (isResend && user.otpSentAt != null) {
+      final secondsSince = DateTime.now().difference(user.otpSentAt!).inSeconds;
+      if (secondsSince < 30) {
+        final waitSec = 30 - secondsSince;
+        throw Exception(
+          'Please wait $waitSec seconds before requesting another OTP.',
+        );
+      }
+    }
+
+    final code = (100000 + Random().nextInt(900000)).toString();
+    final now = DateTime.now();
+    user.verificationOtp = code;
+    user.otpSentAt = now;
+    user.otpExpiresAt = now.add(const Duration(minutes: 10));
+
+    _updateAccountInList(user);
+    await StorageService.saveActiveAccount(user);
+    await StorageService.saveUserAccounts(_allAccounts);
+
+    if (SupabaseAuthService.isInitialized) {
+      await SupabaseAuthService.sendOtp(cleanEmail, shouldCreateUser: false);
+      await addAuditLog(
+        action: 'PROFILE_UPDATE_OTP_SENT',
+        details: 'Profile modification OTP sent via Supabase to $cleanEmail',
+        targetId: user.id,
+        targetName: user.name,
+      );
+      notifyListeners();
+      return '';
+    }
+
+    await addAuditLog(
+      action: 'PROFILE_UPDATE_OTP_SENT',
+      details: 'Profile modification OTP generated for $cleanEmail',
+      targetId: user.id,
+      targetName: user.name,
+    );
+    notifyListeners();
+    return code;
+  }
+
+  /// Verifies the 6-digit Gmail OTP sent for profile modification.
+  Future<void> verifyProfileUpdateOtp(String otp) async {
+    final user = _activeAccount;
+    final cleanEmail = user.email.trim().toLowerCase();
+    final cleanOtp = otp.trim();
+
+    if (cleanOtp.length != 6 || int.tryParse(cleanOtp) == null) {
+      throw Exception('Please enter the exact 6-digit OTP sent to your Gmail.');
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      await SupabaseAuthService.verifyOtp(
+        cleanEmail,
+        cleanOtp,
+        type: OtpType.email,
+      );
+    } else {
+      if (user.otpExpiresAt != null && DateTime.now().isAfter(user.otpExpiresAt!)) {
+        throw Exception('Verification code has expired. Please request a new OTP.');
+      }
+      if (user.verificationOtp == null || cleanOtp != user.verificationOtp) {
+        throw Exception('Invalid 6-digit Gmail OTP code entered.');
+      }
+    }
+
+    user.verificationOtp = null;
+    user.otpExpiresAt = null;
+    user.otpSentAt = null;
+    _updateAccountInList(user);
+    await StorageService.saveActiveAccount(user);
+    await StorageService.saveUserAccounts(_allAccounts);
+
+    await addAuditLog(
+      action: 'PROFILE_UPDATE_OTP_VERIFIED',
+      details: 'Gmail OTP verified for profile/ID modification ($cleanEmail)',
+      targetId: user.id,
+      targetName: user.name,
+    );
+    notifyListeners();
+  }
+
+  /// Verifies [otp] via Gmail OTP before applying any Student profile or
+  /// custom Student ID updates. Only Students may modify `studentId`.
+  Future<void> updateStudentProfileWithOtp({
+    required String otp,
     String? name,
-    String? email,
+    String? studentId,
     String? academicLevel,
     int? semester,
     String? department,
@@ -1165,6 +1382,98 @@ class AccountProvider extends ChangeNotifier {
     int? weeklyStudyHours,
     String? institution,
   }) async {
+    if (!_activeAccount.isStudent) {
+      throw Exception('Only student accounts can modify Student ID and student profile via this flow.');
+    }
+
+    if (studentId != null &&
+        studentId.trim().isNotEmpty &&
+        normalizeCustomStudentId(studentId) != _activeAccount.studentId.toUpperCase()) {
+      final err = validateCustomStudentId(studentId);
+      if (err != null) throw Exception(err);
+      final normalized = normalizeCustomStudentId(studentId);
+      final available = await isStudentIdAvailableAsync(
+        normalized,
+        excludeUserId: _activeAccount.id,
+      );
+      if (!available) {
+        throw Exception('Student ID "$normalized" is already taken. Please choose another.');
+      }
+    }
+
+    await verifyProfileUpdateOtp(otp);
+
+    await updateStudentProfile(
+      name: name,
+      studentId: studentId,
+      academicLevel: academicLevel,
+      semester: semester,
+      department: department,
+      academicYear: academicYear,
+      targetCareerRole: targetCareerRole,
+      weeklyStudyHours: weeklyStudyHours,
+      institution: institution,
+    );
+  }
+
+  // Update Student Profile (Students may also customize their preferred Student ID >= 6 digits)
+  Future<void> updateStudentProfile({
+    String? name,
+    String? email,
+    String? studentId,
+    String? academicLevel,
+    int? semester,
+    String? department,
+    String? academicYear,
+    String? targetCareerRole,
+    int? weeklyStudyHours,
+    String? institution,
+  }) async {
+    final oldStudentId = _activeAccount.studentId;
+    String? normalizedNewStudentId;
+
+    if (studentId != null &&
+        studentId.trim().isNotEmpty &&
+        normalizeCustomStudentId(studentId) != oldStudentId.toUpperCase()) {
+      if (!_activeAccount.isStudent) {
+        throw Exception('Only student accounts can modify their Student ID.');
+      }
+      final err = validateCustomStudentId(studentId);
+      if (err != null) throw Exception(err);
+      normalizedNewStudentId = normalizeCustomStudentId(studentId);
+      final available = await isStudentIdAvailableAsync(
+        normalizedNewStudentId,
+        excludeUserId: _activeAccount.id,
+      );
+      if (!available) {
+        throw Exception(
+          'Student ID "$normalizedNewStudentId" is already taken. Please choose another.',
+        );
+      }
+
+      if (SupabaseAuthService.isInitialized &&
+          SupabaseAuthService.currentUser != null) {
+        final uid = SupabaseAuthService.currentUser!.id;
+        try {
+          await Supabase.instance.client
+              .from('profiles')
+              .update({
+                'student_id': normalizedNewStudentId,
+                'updated_at': DateTime.now().toIso8601String(),
+              })
+              .eq('id', uid);
+        } on PostgrestException catch (e) {
+          if (e.code == '23505') {
+            throw Exception(
+              'Student ID "$normalizedNewStudentId" is already registered to another student.',
+            );
+          }
+          rethrow;
+        }
+      }
+      _activeAccount.studentId = normalizedNewStudentId;
+    }
+
     if (name != null) _activeAccount.name = name.trim();
     if (email != null) _activeAccount.email = email.trim();
     if (academicLevel != null) _activeAccount.academicLevel = academicLevel;
@@ -1184,6 +1493,7 @@ class AccountProvider extends ChangeNotifier {
       final uid = SupabaseAuthService.currentUser!.id;
       final updatePayload = <String, dynamic>{
         'name': _activeAccount.name,
+        'student_id': ?normalizedNewStudentId,
         'academic_level': _activeAccount.academicLevel,
         'semester': _activeAccount.semester,
         'department': _activeAccount.department,
@@ -1199,12 +1509,65 @@ class AccountProvider extends ChangeNotifier {
             .update(updatePayload)
             .eq('id', uid);
       } catch (_) {}
-      if (name != null && name.trim().isNotEmpty) {
+
+      final metaUpdates = <String, dynamic>{
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        'student_id': ?normalizedNewStudentId,
+      };
+      if (metaUpdates.isNotEmpty) {
         try {
           await Supabase.instance.client.auth
-              .updateUser(UserAttributes(data: {'name': name.trim()}));
+              .updateUser(UserAttributes(data: metaUpdates));
         } catch (_) {}
       }
+
+      if (normalizedNewStudentId != null && oldStudentId.isNotEmpty) {
+        try {
+          await Supabase.instance.client
+              .from('teacher_connections')
+              .update({'student_id': normalizedNewStudentId})
+              .eq('student_user_id', uid);
+        } catch (_) {}
+        try {
+          await Supabase.instance.client
+              .from('assignments')
+              .update({'student_id': normalizedNewStudentId})
+              .eq('student_user_id', uid);
+        } catch (_) {}
+        try {
+          await Supabase.instance.client
+              .from('documents')
+              .update({'sender_id': normalizedNewStudentId})
+              .eq('sender_user_id', uid);
+        } catch (_) {}
+      }
+    }
+
+    if (normalizedNewStudentId != null && oldStudentId.isNotEmpty) {
+      for (var i = 0; i < _connections.length; i++) {
+        final c = _connections[i];
+        if (c.studentId == oldStudentId) {
+          _connections[i] = TeacherConnection(
+            id: c.id,
+            studentId: normalizedNewStudentId,
+            studentName: c.studentName,
+            studentEmail: c.studentEmail,
+            studentAcademicLevel: c.studentAcademicLevel,
+            studentAvatarUrl: c.studentAvatarUrl,
+            teacherId: c.teacherId,
+            teacherName: c.teacherName,
+            teacherDesignation: c.teacherDesignation,
+            teacherInstitution: c.teacherInstitution,
+            teacherIsVerified: c.teacherIsVerified,
+            teacherAvatarUrl: c.teacherAvatarUrl,
+            status: c.status,
+            introNote: c.introNote,
+            createdAt: c.createdAt,
+            respondedAt: c.respondedAt,
+          );
+        }
+      }
+      await StorageService.saveTeacherConnections(_connections);
     }
 
     if (name != null && name.trim().isNotEmpty) {

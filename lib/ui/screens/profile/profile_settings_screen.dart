@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
@@ -299,7 +300,33 @@ class ProfileSettingsScreen extends StatelessWidget {
               const SizedBox(height: 10),
             ],
 
-            const SizedBox(height: 14),
+              const SizedBox(height: 14),
+
+            // Change Login Password via Gmail OTP (For every user: Student, Teacher, Admin)
+            Material(
+              color: Theme.of(context).cardColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: AppColors.primaryLight.withOpacity(0.3)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(Icons.lock_reset_rounded, color: AppColors.primaryLight),
+                title: Text(
+                  isBangla ? 'লগইন পাসওয়ার্ড পরিবর্তন করুন' : 'Change Login Password',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  isBangla
+                      ? '৬-ডিজিট জিমেইল ওটিপি যাচাই করে নতুন পাসওয়ার্ড সেট করুন'
+                      : 'Verify with 6-digit Gmail OTP to set a new password',
+                  style: const TextStyle(fontSize: 11),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                onTap: () => _showChangePasswordDialog(context, user),
+              ),
+            ),
+            const SizedBox(height: 10),
 
             // Logout Option (Requirement 3)
             Material(
@@ -459,20 +486,35 @@ class ProfileSettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.copy, size: 14),
-                label: Text(context.tr('btn_copy_id')),
-                style: ElevatedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: AppColors.primaryLight,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: currentId));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('ID $currentId copied to clipboard!')),
-                  );
-                },
+              Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (user.isStudent)
+                    IconButton(
+                      icon: const Icon(Icons.edit_note_rounded, size: 20, color: AppColors.accentCyan),
+                      tooltip: isBangla
+                          ? 'স্টুডেন্ট আইডি ও প্রোফাইল পরিবর্তন (জিমেইল ওটিপি)'
+                          : 'Modify Student ID & Profile (Gmail OTP)',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _showEditProfileDialog(context, user),
+                    ),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.copy, size: 14),
+                    label: Text(context.tr('btn_copy_id')),
+                    style: ElevatedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: AppColors.primaryLight,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: currentId));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('ID $currentId copied to clipboard!')),
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -765,9 +807,13 @@ class ProfileSettingsScreen extends StatelessWidget {
   }
 
   void _showEditProfileDialog(BuildContext context, UserAccount user) {
+    if (user.isStudent) {
+      _showStudentOtpEditProfileDialog(context, user);
+      return;
+    }
+
     final isBangla = context.isBangla;
     final accountProvider = Provider.of<AccountProvider>(context, listen: false);
-    final profileProvider = Provider.of<UserProfileProvider>(context, listen: false);
 
     final initialCleanName = AccountProvider.safeDisplayName(
       user.name,
@@ -776,19 +822,13 @@ class ProfileSettingsScreen extends StatelessWidget {
       fallback: '',
     );
     final nameCtrl = TextEditingController(text: initialCleanName);
-    final instCtrl = TextEditingController(
-      text: user.isStudent ? user.studentInstitution : user.institution,
-    );
+    final instCtrl = TextEditingController(text: user.institution);
     final deptOrDesigCtrl = TextEditingController(
-      text: user.isStudent
-          ? user.department
-          : (user.isAdmin
-              ? (user.adminDesignation.isNotEmpty ? user.adminDesignation : user.designation)
-              : user.designation),
+      text: user.isAdmin
+          ? (user.adminDesignation.isNotEmpty ? user.adminDesignation : user.designation)
+          : user.designation,
     );
-    final extraCtrl = TextEditingController(
-      text: user.isStudent ? user.targetCareerRole : user.bio,
-    );
+    final extraCtrl = TextEditingController(text: user.bio);
 
     showDialog(
       context: context,
@@ -817,9 +857,7 @@ class ProfileSettingsScreen extends StatelessWidget {
               TextField(
                 controller: deptOrDesigCtrl,
                 decoration: InputDecoration(
-                  labelText: user.isStudent
-                      ? (isBangla ? 'বিভাগ' : 'Department')
-                      : (isBangla ? 'পদবী' : 'Designation'),
+                  labelText: isBangla ? 'পদবী' : 'Designation',
                   prefixIcon: const Icon(Icons.badge_outlined),
                 ),
               ),
@@ -827,11 +865,9 @@ class ProfileSettingsScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 TextField(
                   controller: extraCtrl,
-                  maxLines: user.isTeacher ? 2 : 1,
+                  maxLines: 2,
                   decoration: InputDecoration(
-                    labelText: user.isStudent
-                        ? (isBangla ? 'টার্গেট ক্যারিয়ার' : 'Target Career Role')
-                        : (isBangla ? 'পরিচিতি (Bio)' : 'Short Bio'),
+                    labelText: isBangla ? 'পরিচিতি (Bio)' : 'Short Bio',
                     prefixIcon: const Icon(Icons.info_outline),
                   ),
                 ),
@@ -849,7 +885,8 @@ class ProfileSettingsScreen extends StatelessWidget {
               final cleanName = nameCtrl.text.trim();
               if (cleanName.isEmpty ||
                   AccountProvider.looksLikeEmail(cleanName) ||
-                  AccountProvider.looksLikeRoleId(cleanName)) {
+                  AccountProvider.looksLikeRoleId(cleanName) ||
+                  AccountProvider.isPlaceholderRoleName(cleanName)) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -864,46 +901,743 @@ class ProfileSettingsScreen extends StatelessWidget {
               }
               Navigator.pop(ctx);
 
-              if (user.isStudent) {
-                await accountProvider.updateStudentProfile(
-                  name: cleanName,
-                  institution: instCtrl.text.trim(),
-                  department: deptOrDesigCtrl.text.trim(),
-                  targetCareerRole: extraCtrl.text.trim(),
-                );
-                await profileProvider.updateProfile(
-                  name: cleanName,
-                  targetCareerRole: extraCtrl.text.trim(),
-                );
-              } else if (user.isTeacher) {
-                await accountProvider.updateTeacherProfile(
-                  name: cleanName,
-                  institution: instCtrl.text.trim(),
-                  designation: deptOrDesigCtrl.text.trim(),
-                  bio: extraCtrl.text.trim(),
-                );
-              } else {
-                await accountProvider.updateAdminProfile(
-                  name: cleanName,
-                  institution: instCtrl.text.trim(),
-                  designation: deptOrDesigCtrl.text.trim(),
-                );
-              }
+              try {
+                if (user.isTeacher) {
+                  await accountProvider.updateTeacherProfile(
+                    name: cleanName,
+                    institution: instCtrl.text.trim(),
+                    designation: deptOrDesigCtrl.text.trim(),
+                    bio: extraCtrl.text.trim(),
+                  );
+                } else {
+                  await accountProvider.updateAdminProfile(
+                    name: cleanName,
+                    institution: instCtrl.text.trim(),
+                    designation: deptOrDesigCtrl.text.trim(),
+                  );
+                }
 
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isBangla ? 'প্রোফাইল আপডেট হয়েছে!' : 'Profile updated successfully!',
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isBangla ? 'প্রোফাইল আপডেট হয়েছে!' : 'Profile updated successfully!',
+                      ),
+                      backgroundColor: AppColors.accentEmerald,
                     ),
-                    backgroundColor: AppColors.accentEmerald,
-                  ),
-                );
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(e.toString().replaceAll('Exception: ', '')),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
               }
             },
             child: Text(isBangla ? 'সংরক্ষণ' : 'Save'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showStudentOtpEditProfileDialog(BuildContext context, UserAccount user) {
+    final isBangla = context.isBangla;
+    final accountProvider = Provider.of<AccountProvider>(context, listen: false);
+    final profileProvider = Provider.of<UserProfileProvider>(context, listen: false);
+
+    final initialCleanName = AccountProvider.safeDisplayName(
+      user.name,
+      email: user.email,
+      officialEmail: user.officialEmail,
+      fallback: '',
+    );
+    final nameCtrl = TextEditingController(text: initialCleanName);
+    final studentIdCtrl = TextEditingController(text: user.studentId);
+    final instCtrl = TextEditingController(text: user.studentInstitution);
+    final deptCtrl = TextEditingController(text: user.department);
+    final careerCtrl = TextEditingController(text: user.targetCareerRole);
+    final otpCtrl = TextEditingController();
+
+    bool otpSent = false;
+    bool isSendingOtp = false;
+    bool isVerifyingSave = false;
+    String? errorMsg;
+    String? statusMsg;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> handleSendOtp({bool isResend = false}) async {
+            if (isSendingOtp) return;
+
+            final cleanName = nameCtrl.text.trim();
+            if (cleanName.isEmpty ||
+                AccountProvider.looksLikeEmail(cleanName) ||
+                AccountProvider.looksLikeRoleId(cleanName) ||
+                AccountProvider.isPlaceholderRoleName(cleanName)) {
+              setDialogState(() {
+                errorMsg = isBangla
+                    ? 'দয়া করে আপনার সঠিক নাম লিখুন (ইমেইল বা আইডি নয়)।'
+                    : 'Please enter a valid full name (not an email or ID).';
+              });
+              return;
+            }
+
+            final normalizedInputId =
+                AccountProvider.normalizeCustomStudentId(studentIdCtrl.text);
+            final isIdChanged =
+                normalizedInputId != user.studentId.trim().toUpperCase();
+            if (isIdChanged || normalizedInputId.isEmpty) {
+              final idErr = AccountProvider.validateCustomStudentId(
+                studentIdCtrl.text,
+                isBangla: isBangla,
+              );
+              if (idErr != null) {
+                setDialogState(() => errorMsg = idErr);
+                return;
+              }
+            }
+
+            setDialogState(() {
+              isSendingOtp = true;
+              errorMsg = null;
+            });
+
+            try {
+              final normalizedId =
+                  AccountProvider.normalizeCustomStudentId(studentIdCtrl.text);
+              if (normalizedId != user.studentId.trim().toUpperCase()) {
+                final available = await accountProvider.isStudentIdAvailableAsync(
+                  normalizedId,
+                  excludeUserId: user.id,
+                );
+                if (!available) {
+                  if (!ctx.mounted) return;
+                  setDialogState(() {
+                    isSendingOtp = false;
+                    errorMsg = isBangla
+                        ? 'এই স্টুডেন্ট আইডি ($normalizedId) ইতিমধ্যেই ব্যবহৃত হয়েছে।'
+                        : 'Student ID "$normalizedId" is already in use.';
+                  });
+                  return;
+                }
+              }
+
+              final testOtp = await accountProvider.sendProfileUpdateOtp(
+                isResend: isResend,
+              );
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSendingOtp = false;
+                otpSent = true;
+                statusMsg = testOtp.isNotEmpty
+                    ? (isBangla
+                        ? '${user.email}-এ ৬-ডিজিট ওটিপি পাঠানো হয়েছে। (টেস্ট কোড: $testOtp)'
+                        : '6-digit OTP sent to ${user.email}. (Test code: $testOtp)')
+                    : (isBangla
+                        ? '${user.email}-এ ৬-ডিজিট ওটিপি পাঠানো হয়েছে। ইনবক্স বা স্প্যাম দেখুন।'
+                        : '6-digit verification OTP sent to ${user.email}. Check your Gmail inbox or Spam.');
+              });
+            } on AuthException catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSendingOtp = false;
+                errorMsg = e.message;
+              });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSendingOtp = false;
+                errorMsg = e.toString().replaceAll('Exception: ', '');
+              });
+            }
+          }
+
+          Future<void> handleVerifyAndSave() async {
+            if (isVerifyingSave) return;
+            final otp = otpCtrl.text.trim();
+            if (otp.length != 6 || int.tryParse(otp) == null) {
+              setDialogState(() {
+                errorMsg = isBangla
+                    ? 'অনুগ্রহ করে ৬-ডিজিটের সঠিক জিমেইল ওটিপি কোড দিন।'
+                    : 'Please enter the exact 6-digit Gmail OTP code.';
+              });
+              return;
+            }
+
+            setDialogState(() {
+              isVerifyingSave = true;
+              errorMsg = null;
+            });
+
+            try {
+              final cleanName = nameCtrl.text.trim();
+              await accountProvider.updateStudentProfileWithOtp(
+                otp: otp,
+                name: cleanName,
+                studentId: studentIdCtrl.text.trim(),
+                institution: instCtrl.text.trim(),
+                department: deptCtrl.text.trim(),
+                targetCareerRole: careerCtrl.text.trim(),
+              );
+              await profileProvider.updateProfile(
+                name: cleanName,
+                targetCareerRole: careerCtrl.text.trim(),
+              );
+
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isBangla
+                          ? 'জিমেইল ওটিপি যাচাইয়ের পর প্রোফাইল ও স্টুডেন্ট আইডি আপডেট হয়েছে!'
+                          : 'Student profile & ID verified and updated!',
+                    ),
+                    backgroundColor: AppColors.accentEmerald,
+                  ),
+                );
+              }
+            } on AuthException catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isVerifyingSave = false;
+                errorMsg = e.message;
+              });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isVerifyingSave = false;
+                errorMsg = e.toString().replaceAll('Exception: ', '');
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.verified_user_outlined, color: AppColors.primaryLight),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isBangla ? 'শিক্ষার্থী প্রোফাইল ও আইডি এডিট' : 'Edit Student Profile & ID',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!otpSent) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentCyan.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        isBangla
+                            ? 'নিরাপত্তার জন্য প্রোফাইল তথ্য বা স্টুডেন্ট আইডি পরিবর্তন করতে আপনার জিমেইলে পাঠানো ৬-ডিজিট ওটিপি যাচাই করতে হবে।'
+                            : 'For security, changing your profile info or Student ID requires verifying a 6-digit OTP sent to ${user.email}.',
+                        style: const TextStyle(fontSize: 11, height: 1.4),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? 'পূর্ণ নাম' : 'Full Name',
+                        prefixIcon: const Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: studentIdCtrl,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        labelText: isBangla
+                            ? 'স্টুডেন্ট আইডি (কমপক্ষে ৬টি সংখ্যা)'
+                            : 'Student ID (min 6 digits)',
+                        hintText: 'e.g. 2201045 or CSE-STU-2201045',
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: instCtrl,
+                      decoration: InputDecoration(
+                        labelText: isBangla
+                            ? 'প্রতিষ্ঠান / বিশ্ববিদ্যালয়'
+                            : 'Institution / University',
+                        prefixIcon: const Icon(Icons.account_balance_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: deptCtrl,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? 'বিভাগ' : 'Department',
+                        prefixIcon: const Icon(Icons.school_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: careerCtrl,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? 'টার্গেট ক্যারিয়ার' : 'Target Career Role',
+                        prefixIcon: const Icon(Icons.flag_outlined),
+                      ),
+                    ),
+                  ] else ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${isBangla ? "নাম" : "Name"}: ${nameCtrl.text.trim()}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${isBangla ? "নতুন আইডি" : "Student ID"}: ${AccountProvider.normalizeCustomStudentId(studentIdCtrl.text)}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.accentCyan,
+                              fontFamily: 'monospace',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (statusMsg != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentCyan.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          statusMsg!,
+                          style: const TextStyle(fontSize: 12, color: AppColors.accentCyan),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    TextField(
+                      controller: otpCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? '৬-ডিজিট জিমেইল ওটিপি' : '6-Digit Gmail OTP',
+                        prefixIcon: const Icon(Icons.pin_outlined),
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 4,
+                        children: [
+                          TextButton(
+                            onPressed: isVerifyingSave
+                                ? null
+                                : () => setDialogState(() {
+                                      otpSent = false;
+                                      errorMsg = null;
+                                    }),
+                            child: Text(
+                              isBangla ? 'তথ্য এডিটে ফিরুন' : 'Edit Fields',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: isSendingOtp ? null : () => handleSendOtp(isResend: true),
+                            child: Text(
+                              isBangla ? 'আবার ওটিপি পাঠান' : 'Resend OTP',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: (isSendingOtp || isVerifyingSave) ? null : () => Navigator.pop(ctx),
+                child: Text(isBangla ? 'বাতিল' : 'Cancel'),
+              ),
+              if (!otpSent)
+                ElevatedButton(
+                  onPressed: isSendingOtp ? null : () => handleSendOtp(),
+                  child: isSendingOtp
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isBangla ? 'ওটিপি পাঠান ও যাচাই করুন' : 'Send Gmail OTP',
+                            maxLines: 1,
+                          ),
+                        ),
+                )
+              else
+                ElevatedButton(
+                  onPressed: isVerifyingSave ? null : handleVerifyAndSave,
+                  child: isVerifyingSave
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isBangla ? 'ওটিপি যাচাই ও সেভ' : 'Verify OTP & Save',
+                            maxLines: 1,
+                          ),
+                        ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context, UserAccount user) {
+    final isBangla = context.isBangla;
+    final accountProvider = Provider.of<AccountProvider>(context, listen: false);
+    final otpCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+
+    bool otpSent = false;
+    bool isSending = false;
+    bool isSubmitting = false;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    String? errorMsg;
+    String? statusMsg;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> handleSendOtp() async {
+            if (isSending) return;
+            setDialogState(() {
+              isSending = true;
+              errorMsg = null;
+            });
+            try {
+              final testCode = await accountProvider.requestPasswordReset(
+                email: user.email,
+              );
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSending = false;
+                otpSent = true;
+                statusMsg = testCode.isNotEmpty
+                    ? (isBangla
+                        ? '${user.email}-এ ৬-ডিজিট ওটিপি পাঠানো হয়েছে। (টেস্ট কোড: $testCode)'
+                        : '6-digit OTP sent to ${user.email}. (Test code: $testCode)')
+                    : (isBangla
+                        ? '${user.email}-এ ৬-ডিজিট ওটিপি পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।'
+                        : '6-digit OTP sent to ${user.email}. Check your Gmail inbox or Spam folder.');
+              });
+            } on AuthException catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSending = false;
+                errorMsg = e.message;
+              });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSending = false;
+                errorMsg = e.toString().replaceAll('Exception: ', '');
+              });
+            }
+          }
+
+          Future<void> handleVerifyAndChange() async {
+            if (isSubmitting) return;
+            final otp = otpCtrl.text.trim();
+            final newPass = newPassCtrl.text;
+            final confirmPass = confirmPassCtrl.text;
+
+            if (otp.length != 6 || int.tryParse(otp) == null) {
+              setDialogState(() {
+                errorMsg = isBangla
+                    ? 'অনুগ্রহ করে ৬-ডিজিটের সঠিক ওটিপি কোড লিখুন'
+                    : 'Please enter the exact 6-digit OTP code';
+              });
+              return;
+            }
+            if (newPass.length < 6) {
+              setDialogState(() {
+                errorMsg = isBangla
+                    ? 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'
+                    : 'New password must be at least 6 characters long';
+              });
+              return;
+            }
+            if (newPass != confirmPass) {
+              setDialogState(() {
+                errorMsg = isBangla
+                    ? 'পাসওয়ার্ড দুটি মেলেনি'
+                    : 'Passwords do not match';
+              });
+              return;
+            }
+
+            setDialogState(() {
+              isSubmitting = true;
+              errorMsg = null;
+            });
+
+            try {
+              await accountProvider.resetPasswordWithOtp(
+                email: user.email,
+                otp: otp,
+                newPassword: newPass,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isBangla
+                          ? 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!'
+                          : 'Login password updated successfully!',
+                    ),
+                    backgroundColor: AppColors.accentEmerald,
+                  ),
+                );
+              }
+            } on AuthException catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSubmitting = false;
+                errorMsg = e.message;
+              });
+            } catch (e) {
+              if (!ctx.mounted) return;
+              setDialogState(() {
+                isSubmitting = false;
+                errorMsg = e.toString().replaceAll('Exception: ', '');
+              });
+            }
+          }
+
+          return AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.lock_reset_rounded, color: AppColors.primaryLight),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isBangla ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Login Password',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.email_outlined, size: 16, color: AppColors.primaryLight),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isBangla ? 'ভেরিফায়েড জিমেইল' : 'Verified Gmail',
+                                style: const TextStyle(fontSize: 10, color: Colors.grey),
+                              ),
+                              Text(
+                                user.email,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (statusMsg != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentCyan.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        statusMsg!,
+                        style: const TextStyle(fontSize: 12, color: AppColors.accentCyan),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (!otpSent) ...[
+                    Text(
+                      isBangla
+                          ? 'পাসওয়ার্ড পরিবর্তন করতে আপনার জিমেইলে পাঠানো ৬-ডিজিটের ওটিপি কোড যাচাই করতে হবে।'
+                          : 'To change your login password, we will send a 6-digit verification OTP to your Gmail address.',
+                      style: const TextStyle(fontSize: 12, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: isSending ? null : handleSendOtp,
+                        icon: isSending
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.send_outlined, size: 18),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isBangla ? 'জিমেইলে ওটিপি পাঠান' : 'Send 6-Digit OTP to Gmail',
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    TextField(
+                      controller: otpCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? '৬-ডিজিট জিমেইল ওটিপি' : '6-Digit Gmail OTP',
+                        prefixIcon: const Icon(Icons.pin_outlined),
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: newPassCtrl,
+                      obscureText: obscureNew,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'New Password (min 6 chars)',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(obscureNew ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: confirmPassCtrl,
+                      obscureText: obscureConfirm,
+                      decoration: InputDecoration(
+                        labelText: isBangla ? 'নতুন পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm New Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: isSending ? null : handleSendOtp,
+                        child: Text(
+                          isBangla ? 'আবার ওটিপি পাঠান' : 'Resend OTP',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                child: Text(isBangla ? 'বাতিল' : 'Cancel'),
+              ),
+              if (otpSent)
+                ElevatedButton(
+                  onPressed: isSubmitting ? null : handleVerifyAndChange,
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(isBangla ? 'যাচাই ও আপডেট' : 'Verify & Update'),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

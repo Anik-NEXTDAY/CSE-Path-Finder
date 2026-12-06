@@ -670,4 +670,175 @@ void main() {
       );
     });
   });
+
+  group('Requirement 10: Custom 6-Digit Student ID & Gmail OTP Password Change', () {
+    test('Student custom ID validation enforces minimum 6 digits, format, and uniqueness', () async {
+      expect(AccountProvider.validateCustomStudentId('12345'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('ABC123'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('CSE-TEA-123456'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('CSE-ADM-123456'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('1234 56'), isNotNull);
+
+      expect(AccountProvider.validateCustomStudentId('2201045'), isNull);
+      expect(AccountProvider.validateCustomStudentId('cse-stu-202201'), isNull);
+      expect(AccountProvider.normalizeCustomStudentId(' cse-stu-202201 '), 'CSE-STU-202201');
+
+      final provider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final student1 = await provider.registerAccount(
+        role: UserRole.student,
+        name: 'Ayman Sadik',
+        email: 'ayman.stu@gmail.com',
+        password: 'Password1!',
+        customStudentId: '2201045',
+        autoVerifyForTest: true,
+      );
+      expect(student1.studentId, '2201045');
+      expect(await provider.isStudentIdAvailableAsync('2201045'), isFalse);
+      expect(await provider.isStudentIdAvailableAsync('2201099'), isTrue);
+
+      // Duplicate Student ID rejected for another student
+      await expectLater(
+        () => provider.registerAccount(
+          role: UserRole.student,
+          name: 'Other Student',
+          email: 'other.stu@gmail.com',
+          password: 'Password1!',
+          customStudentId: '2201045',
+          autoVerifyForTest: true,
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // Teacher still receives auto-generated CSE-TEA- ID even if customStudentId passed
+      final teacher = await provider.registerAccount(
+        role: UserRole.teacher,
+        name: 'Dr. Ashraful Alam',
+        email: 'ashraful@gmail.com',
+        password: 'TeacherPass1!',
+        customStudentId: '999999',
+        autoVerifyForTest: true,
+      );
+      expect(teacher.teacherId, startsWith('CSE-TEA-'));
+      expect(teacher.studentId, isEmpty);
+    });
+
+    test('Every user can change login password via Gmail OTP verification', () async {
+      final provider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final student = await provider.registerAccount(
+        role: UserRole.student,
+        name: 'Sumaiya Akter',
+        email: 'sumaiya.cse@gmail.com',
+        password: 'OldPass@123',
+        customStudentId: '20221045',
+        autoVerifyForTest: true,
+      );
+
+      // Verify Student can change custom ID cleanly too
+      await provider.updateStudentProfile(studentId: '20221099');
+      expect(provider.activeAccount.studentId, '20221099');
+
+      // Send recovery OTP to Gmail
+      final otp = await provider.requestPasswordReset(email: student.email);
+      expect(otp.length, 6);
+
+      // Wrong OTP rejected
+      await expectLater(
+        () => provider.resetPasswordWithOtp(
+          email: student.email,
+          otp: '000000',
+          newPassword: 'NewPass@456',
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // Valid OTP updates login password; old password rejected, new password works
+      final updated = await provider.resetPasswordWithOtp(
+        email: student.email,
+        otp: otp,
+        newPassword: 'NewPass@456',
+      );
+      expect(updated, isTrue);
+
+      await expectLater(
+        () => provider.login(email: student.email, password: 'OldPass@123'),
+        throwsA(isA<Exception>()),
+      );
+      final loggedIn = await provider.login(
+        email: student.email,
+        password: 'NewPass@456',
+      );
+      expect(loggedIn.studentId, '20221099');
+    });
+
+    test('Student profile & Student ID modifications require valid Gmail OTP; non-students cannot change ID', () async {
+      final provider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      await provider.registerAccount(
+        role: UserRole.student,
+        name: 'Farhan Tanvir',
+        email: 'farhan.stu@gmail.com',
+        password: 'Password@1',
+        customStudentId: '2201055',
+        autoVerifyForTest: true,
+      );
+
+      final profileOtp = await provider.sendProfileUpdateOtp();
+      expect(profileOtp.length, 6);
+
+      // Wrong OTP is rejected and leaves profile unchanged
+      await expectLater(
+        () => provider.updateStudentProfileWithOtp(
+          otp: '000000',
+          name: 'Hacked Name',
+          studentId: '9999999',
+        ),
+        throwsA(isA<Exception>()),
+      );
+      expect(provider.activeAccount.name, 'Farhan Tanvir');
+      expect(provider.activeAccount.studentId, '2201055');
+
+      // Short (< 6 digits) Student ID is rejected
+      await expectLater(
+        () => provider.updateStudentProfileWithOtp(
+          otp: profileOtp,
+          studentId: '12345',
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // Correct OTP verifies and updates Student ID & profile info
+      await provider.updateStudentProfileWithOtp(
+        otp: profileOtp,
+        name: 'Farhan Tanvir Rahman',
+        studentId: '2022331055',
+        institution: 'BUET',
+        department: 'CSE',
+        targetCareerRole: 'Systems Engineer',
+      );
+      expect(provider.activeAccount.name, 'Farhan Tanvir Rahman');
+      expect(provider.activeAccount.studentId, '2022331055');
+      expect(provider.activeAccount.studentInstitution, 'BUET');
+
+      // Non-student (Teacher) is blocked from modifying Student ID or using student OTP flow
+      await provider.registerAccount(
+        role: UserRole.teacher,
+        name: 'Dr. Mahmud',
+        email: 'mahmud.tea@gmail.com',
+        password: 'Password@1',
+        autoVerifyForTest: true,
+      );
+      await expectLater(
+        () => provider.updateStudentProfileWithOtp(
+          otp: '123456',
+          studentId: '888888',
+        ),
+        throwsA(isA<Exception>()),
+      );
+    });
+  });
 }
