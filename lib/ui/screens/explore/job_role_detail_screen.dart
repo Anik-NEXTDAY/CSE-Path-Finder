@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/job_role.dart';
 import '../../../providers/app_state_provider.dart';
+import '../../widgets/market_pros_cons_section.dart';
 import '../../widgets/section_header.dart';
 
 class JobRoleDetailScreen extends StatelessWidget {
@@ -281,6 +282,21 @@ class JobRoleDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+            if (role.pros.isNotEmpty ||
+                role.cons.isNotEmpty ||
+                role.marketLinks.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const SectionHeader(
+                title: 'Pros, Cons & Live Market View',
+                subtitle: 'Balanced trade-offs and verified external links to inspect the real job market',
+              ),
+              MarketProsConsSection(
+                pros: role.pros,
+                cons: role.cons,
+                marketLinks: role.marketLinks,
+              ),
+            ],
 
             const SizedBox(height: 30),
           ],

@@ -35,6 +35,7 @@ import 'package:cse_pathfinder/ui/screens/assignments/create_assignment_screen.d
 import 'package:cse_pathfinder/ui/screens/assignments/student_assignments_screen.dart';
 import 'package:cse_pathfinder/ui/screens/auth/email_verification_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/career_quiz_screen.dart';
+import 'package:cse_pathfinder/ui/screens/discover/career_stories_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/challenge_runner_screen.dart';
 import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/discover_tab.dart';
@@ -463,11 +464,46 @@ void main() {
             }
           },
         );
-        await checkScreen('FieldDetailScreen ($lang)', FieldDetailScreen(field: CSUniverseData.fields.first));
+        await checkScreen(
+          'FieldDetailScreen + SubField Market ($lang)',
+          FieldDetailScreen(field: CSUniverseData.fields.first),
+          afterPump: () async {
+            final marketToggle = find.text('Pros, Cons & Live Market View');
+            if (marketToggle.evaluate().isNotEmpty) {
+              await tester.ensureVisible(marketToggle.first);
+              await tester.tap(marketToggle.first);
+              await tester.pumpAndSettle();
+            }
+          },
+        );
         await checkScreen('IndustryDetailScreen ($lang)', IndustryDetailScreen(industry: IndustriesData.industries.first));
         await checkScreen('JobRoleDetailScreen ($lang)', JobRoleDetailScreen(role: JobRolesData.roles.first));
         await checkScreen('SkillDependencyScreen ($lang)', const SkillDependencyScreen());
         await checkScreen('DiscoverTab ($lang)', const DiscoverTab());
+        await checkScreen('CareerStoriesScreen Hub ($lang)', const CareerStoriesScreen());
+        await checkScreen(
+          'CareerStoriesScreen Story + Curiosity + Quiz + Map ($lang)',
+          const CareerStoriesScreen(initialStoryIndex: 0),
+          afterPump: () async {
+            final revealText = find.text('Tap to reveal the CS secret →');
+            if (revealText.evaluate().isNotEmpty) {
+              await tester.ensureVisible(revealText.first);
+              await tester.tap(revealText.first);
+              await tester.pumpAndSettle();
+            }
+            final quizOpt = find.byIcon(Icons.radio_button_unchecked);
+            if (quizOpt.evaluate().isNotEmpty) {
+              await tester.ensureVisible(quizOpt.first);
+              await tester.tap(quizOpt.first);
+              await tester.pumpAndSettle();
+            }
+            final resultsBtn = find.text('Results');
+            if (resultsBtn.evaluate().isNotEmpty) {
+              await tester.tap(resultsBtn.first);
+              await tester.pumpAndSettle();
+            }
+          },
+        );
         await checkScreen('CareerQuizScreen ($lang)', const CareerQuizScreen());
         await checkScreen('QuizResultScreen ($lang)', QuizResultScreen(recommendations: sampleRecs));
         await checkScreen('SkillGapAnalyzerScreen ($lang)', const SkillGapAnalyzerScreen());

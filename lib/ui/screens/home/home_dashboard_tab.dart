@@ -12,6 +12,7 @@ import '../../../data/repositories/cs_universe_data.dart';
 import '../../../data/repositories/industries_data.dart';
 import '../../../data/repositories/bd_gov_data.dart';
 import '../../../data/repositories/scholarships_data.dart';
+import '../discover/career_stories_screen.dart';
 import '../explore/field_detail_screen.dart';
 import '../explore/industry_detail_screen.dart';
 import '../global_bd/gov_facility_detail_screen.dart';
@@ -288,7 +289,69 @@ class HomeDashboardTab extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+
+            // Newcomer Tech Stories & Excitement Quiz Quick Launch Card
+            Card(
+              margin: EdgeInsets.zero,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const CareerStoriesScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAmber.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.auto_stories_outlined,
+                          color: AppColors.accentAmber,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.isBangla
+                                  ? 'নতুনদের গাইড: বাস্তব টেক গল্প ও আগ্রহ কুইজ'
+                                  : 'Newcomer Spark: Tech Stories & Quiz',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.isBangla
+                                  ? 'রোমাঞ্চকর গল্প, কৌতূহল প্রশ্ন ও কুইজ দিয়ে জানুন কোন পথ আপনার'
+                                  : 'Read inspiring & eye-opening stories, spark curiosity & discover what excites you',
+                              style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.chevron_right, color: AppColors.accentAmber),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
 
             // Metrics row
             Row(

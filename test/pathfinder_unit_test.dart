@@ -7,6 +7,7 @@ import 'package:cse_pathfinder/data/repositories/job_roles_data.dart';
 import 'package:cse_pathfinder/data/repositories/industries_data.dart';
 import 'package:cse_pathfinder/data/repositories/scholarships_data.dart';
 import 'package:cse_pathfinder/data/repositories/bd_gov_data.dart';
+import 'package:cse_pathfinder/data/repositories/career_stories_data.dart';
 
 void main() {
   group('CSE Pathfinder Core Unit Tests', () {
@@ -105,6 +106,63 @@ void main() {
       final govAnswer = await AIMentorService.askMentor('Tell me about government facilities like EDGE and iDEA');
       expect(govAnswer.text.contains('EDGE Project'), true);
       expect(govAnswer.text.contains('iDEA Project'), true);
+    });
+
+    test('Every Job Role and CS Sub-Field has Pros, Cons, and valid Market Links', () {
+      for (final role in JobRolesData.roles) {
+        expect(role.pros.length, greaterThanOrEqualTo(3), reason: '${role.id} missing pros');
+        expect(role.cons.length, greaterThanOrEqualTo(3), reason: '${role.id} missing cons');
+        expect(role.marketLinks.length, greaterThanOrEqualTo(3), reason: '${role.id} missing marketLinks');
+        for (final link in role.marketLinks) {
+          expect(link.label.isNotEmpty, true);
+          expect(link.source.isNotEmpty, true);
+          expect(link.url.startsWith('https://'), true, reason: 'Invalid URL in ${role.id}: ${link.url}');
+        }
+      }
+
+      for (final field in CSUniverseData.fields) {
+        for (final sub in field.subFields) {
+          expect(sub.pros.length, greaterThanOrEqualTo(3), reason: '${sub.id} missing pros');
+          expect(sub.cons.length, greaterThanOrEqualTo(2), reason: '${sub.id} missing cons');
+          expect(sub.marketLinks.length, greaterThanOrEqualTo(2), reason: '${sub.id} missing marketLinks');
+          for (final link in sub.marketLinks) {
+            expect(link.label.isNotEmpty, true);
+            expect(link.source.isNotEmpty, true);
+            expect(link.url.startsWith('https://'), true, reason: 'Invalid URL in ${sub.id}: ${link.url}');
+          }
+        }
+      }
+    });
+
+    test('Career Stories contain curiosity sparks, awareness lessons, and excitement scoring', () {
+      final fieldIds = CSUniverseData.fields.map((f) => f.id).toSet();
+      final jobIds = JobRolesData.roles.map((j) => j.id).toSet();
+
+      expect(CareerStoriesData.stories.length, greaterThanOrEqualTo(7));
+      for (final story in CareerStoriesData.stories) {
+        expect(story.heroHook.isNotEmpty, true);
+        expect(story.excitingStory.isNotEmpty, true);
+        expect(story.awarenessRealityCheck.isNotEmpty, true);
+        expect(story.curiosityQuestions.length, greaterThanOrEqualTo(2));
+        expect(story.quizOptions.length, greaterThanOrEqualTo(4));
+        expect(fieldIds.contains(story.relatedFieldId), true, reason: 'Unknown fieldId ${story.relatedFieldId}');
+        expect(jobIds.contains(story.relatedJobId), true, reason: 'Unknown jobId ${story.relatedJobId}');
+      }
+
+      // Simulate a newcomer excited by Cybersecurity & Forensics choices across stories
+      final cyberSelections = {
+        'wannacry_kill_switch': 'wc_opt_reverse',
+        'linus_linux_git_hobby': 'linus_opt_sec',
+        'bkash_fintech_scale_bd': 'fin_opt_sec',
+        'knight_capital_440m_bug': 'kc_opt_monitor',
+      };
+      final profile = CareerStoriesData.calculateExcitementProfile(cyberSelections);
+      expect(profile.isNotEmpty, true);
+      expect(profile.first.domainKey, 'cybersecurity');
+      expect(profile.first.percentage, 100);
+      expect(profile.first.starterNextSteps.isNotEmpty, true);
+      expect(fieldIds.contains(profile.first.recommendedFieldId), true);
+      expect(jobIds.contains(profile.first.recommendedJobId), true);
     });
   });
 }

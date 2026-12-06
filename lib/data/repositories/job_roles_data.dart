@@ -67,6 +67,43 @@ class JobRolesData {
       internationalOpportunities: 'Huge global demand across North America, Europe (Germany, UK, Netherlands), Japan, and Singapore. Strong pathway for skilled worker visas and global tech relocation.',
       remoteAndFreelancing: 'Extensive possibilities. Many global companies hire remote software engineers via platforms like Turing, Toptal, and direct remote LinkedIn job postings.',
       careerGrowth: 'Junior SE (Years 0-2: code delivery) → Mid-Level SE (Years 2-5: component ownership) → Senior SE (Years 5-8: architectural decisions) → Lead Engineer / Engineering Manager (Years 8+: team leadership and system strategy).',
+      pros: [
+        'Broadest hiring volume across almost every industry in Bangladesh and globally',
+        'High remote work and international relocation flexibility',
+        'Tangible satisfaction of shipping real products used by thousands or millions',
+        'Strong foundational skills that easily transfer into AI, FinTech, or Startup leadership',
+      ],
+      cons: [
+        'Highly competitive entry-level market — generic CRUD portfolios no longer stand out',
+        'Rapid framework churn requires continuous lifelong learning outside working hours',
+        'On-call production incidents, legacy codebases, and tight sprint deadlines can cause burnout',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Job Outlook: Software Developers',
+          url: 'https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm',
+          source: 'BLS.gov',
+          description: 'Official 10-year employment growth projection, median pay, and job outlook.',
+        ),
+        MarketLink(
+          label: 'Global Software Engineer Salaries & Levels',
+          url: 'https://www.levels.fyi/t/software-engineer',
+          source: 'Levels.fyi',
+          description: 'Verified global compensation data from entry-level to principal engineer.',
+        ),
+        MarketLink(
+          label: 'Live Software Engineer Job Market (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=Software%20Engineer',
+          source: 'LinkedIn Jobs',
+          description: 'Inspect current hiring demand, required tech stacks, and remote listings.',
+        ),
+        MarketLink(
+          label: 'Bangladesh IT & Software Vacancies',
+          url: 'https://jobs.bdjobs.com/jobsearch.asp?fcatId=8',
+          source: 'Bdjobs',
+          description: 'Explore live local software engineering openings across Bangladesh.',
+        ),
+      ],
     ),
     JobRole(
       id: 'cybersecurity_analyst',
@@ -132,6 +169,43 @@ class JobRolesData {
       internationalOpportunities: 'Critical global talent shortage. International opportunities exist in Middle East (UAE, Saudi Arabia), Europe, and North America for certified analysts.',
       remoteAndFreelancing: 'Moderate for Tier 1 SOC analysts due to regulatory data sovereignty, but strong for remote threat hunting and incident response consulting.',
       careerGrowth: 'Tier 1 SOC Analyst (triage & monitoring) → Tier 2 Incident Responder (deep investigation & remediation) → Tier 3 Threat Hunter / SecOps Lead → SOC Manager / CISO.',
+      pros: [
+        'Massive global and local talent shortage with resilient, recession-resistant demand',
+        'High-purpose investigative work protecting hospitals, banks, and national infrastructure',
+        'Clear certification ladder (Security+, BTL1, OSCP) that accelerates salary growth',
+        'Mandatory hiring in Bangladesh banks and telecoms driven by regulatory compliance',
+      ],
+      cons: [
+        '24/7 rotating shifts and alert fatigue are common in entry-level Tier 1 SOC roles',
+        'High-pressure incident response where a single missed alert can cause major damage',
+        'Strict compliance and data-sovereignty rules can limit remote work for junior roles',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Outlook: Information Security Analysts',
+          url: 'https://www.bls.gov/ooh/computer-and-information-technology/information-security-analysts.htm',
+          source: 'BLS.gov',
+          description: 'Official growth projections and salary benchmarks for security analysts.',
+        ),
+        MarketLink(
+          label: 'Security Engineer Market Compensation',
+          url: 'https://www.levels.fyi/t/security-engineer',
+          source: 'Levels.fyi',
+          description: 'Compare compensation across SOC, AppSec, and Security Engineering tiers.',
+        ),
+        MarketLink(
+          label: 'Cybersecurity Career & Skill Market Map',
+          url: 'https://roadmap.sh/cyber-security',
+          source: 'Roadmap.sh',
+          description: 'Industry-standard skill map showing what hiring teams expect today.',
+        ),
+        MarketLink(
+          label: 'ISC2 Global Cybersecurity Workforce Insights',
+          url: 'https://www.isc2.org/Insights',
+          source: 'ISC2',
+          description: 'Annual workforce gap reports and global cybersecurity hiring trends.',
+        ),
+      ],
     ),
     JobRole(
       id: 'machine_learning_engineer',
@@ -197,6 +271,43 @@ class JobRolesData {
       internationalOpportunities: 'Exceptionally high global demand in USA, Germany, Canada, UK, and Japan. Very strong sponsor of research visas and international tech hiring.',
       remoteAndFreelancing: 'High remote demand for contracting, dataset modeling, fine-tuning LLMs, and computer vision deployment for overseas startups.',
       careerGrowth: 'Junior ML Engineer (data pipeline & basic modeling) → Senior ML Engineer (architecture & scalable MLOps) → Staff AI Engineer / AI Research Lead.',
+      pros: [
+        'Among the fastest-growing and highest-paid specializations in modern computing',
+        'Direct path to funded international MS/PhD scholarships and frontier R&D labs',
+        'Intellectually thrilling work solving vision, language, healthcare, and forecasting problems',
+        'Strong global remote contracting and AI-product startup opportunities',
+      ],
+      cons: [
+        'Heavy math, statistics, and experimentation rigor — hype fades fast without fundamentals',
+        'Roughly 70–80% of real work is messy data cleaning, labeling, and pipeline debugging, not flashy model design',
+        'Very fast-moving research landscape where techniques can become outdated within a year',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Outlook: Data Scientists & AI Roles',
+          url: 'https://www.bls.gov/ooh/math/data-scientists.htm',
+          source: 'BLS.gov',
+          description: 'Official employment growth forecast (~35%+) and median compensation.',
+        ),
+        MarketLink(
+          label: 'ML / AI Engineer Salary Benchmarks',
+          url: 'https://www.levels.fyi/t/software-engineer/focus/ml-ai',
+          source: 'Levels.fyi',
+          description: 'Global total compensation data for Machine Learning & AI Engineers.',
+        ),
+        MarketLink(
+          label: 'AI & Data Scientist Market Roadmap',
+          url: 'https://roadmap.sh/ai-data-scientist',
+          source: 'Roadmap.sh',
+          description: 'Up-to-date breakdown of math, ML, and production MLOps expectations.',
+        ),
+        MarketLink(
+          label: 'Live ML Engineer Openings (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=Machine%20Learning%20Engineer',
+          source: 'LinkedIn Jobs',
+          description: 'Browse active ML engineering job descriptions and skill requirements.',
+        ),
+      ],
     ),
     JobRole(
       id: 'cloud_devops_engineer',
@@ -261,6 +372,43 @@ class JobRolesData {
       internationalOpportunities: 'One of the most mobile tech professions worldwide. Companies across Europe, Australia, Canada, and USA actively sponsor visas for skilled DevOps/Cloud engineers.',
       remoteAndFreelancing: 'Very high remote work flexibility. Global startups frequently hire remote platform engineers to manage their 24/7 cloud fleets.',
       careerGrowth: 'Associate DevOps Engineer (pipeline & script maintenance) → Cloud Platform Engineer (Kubernetes & IaC management) → Senior SRE / Cloud Architect → VP of Infrastructure.',
+      pros: [
+        'High compensation and strong global visa sponsorship across Europe, North America, and Australia',
+        'High leverage: one well-built automation pipeline speeds up dozens of developers',
+        'Every modern SaaS company, bank, and telecom depends on cloud reliability',
+        'Hands-on practical skill certifications (AWS, CKA, Terraform) carry real hiring weight',
+      ],
+      cons: [
+        'On-call rotations mean production outages can wake you up at 3 AM',
+        'Steep learning curve spanning Linux internals, networking, security, and cloud billing',
+        'Harder to enter directly as a complete beginner without prior Linux or backend exposure',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'DevOps Engineer Compensation & Market',
+          url: 'https://www.levels.fyi/t/devops-engineer',
+          source: 'Levels.fyi',
+          description: 'Compare DevOps, SRE, and Cloud Platform pay tiers worldwide.',
+        ),
+        MarketLink(
+          label: 'DevOps & Cloud Skill Roadmap',
+          url: 'https://roadmap.sh/devops',
+          source: 'Roadmap.sh',
+          description: 'Complete overview of cloud, containers, IaC, and observability skills.',
+        ),
+        MarketLink(
+          label: 'CNCF Cloud Native Ecosystem Landscape',
+          url: 'https://landscape.cncf.io/',
+          source: 'CNCF',
+          description: 'See the live cloud-native tooling ecosystem used across production enterprises.',
+        ),
+        MarketLink(
+          label: 'Live DevOps & Cloud Jobs (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=DevOps%20Cloud%20Engineer',
+          source: 'LinkedIn Jobs',
+          description: 'Explore live global and remote cloud platform roles.',
+        ),
+      ],
     ),
     JobRole(
       id: 'bioinformatics_specialist',
@@ -323,6 +471,37 @@ class JobRolesData {
       internationalOpportunities: 'Immense global demand with high scholarship and PhD funding rates in USA, Germany, UK, Sweden, and Switzerland. Prime field for funded MS/PhD studies.',
       remoteAndFreelancing: 'Growing remote contract opportunities for genomic sequence analysis, pipeline development, and bio-data curation for overseas labs.',
       careerGrowth: 'Bioinformatics Analyst (data pipeline runs) → Computational Biologist (algorithm & methodology development) → Principal Bioinformatician / Research Director.',
+      pros: [
+        'Deeply meaningful impact in cancer genomics, vaccines, and climate-resilient agriculture',
+        'Exceptional availability of fully funded international MS & PhD scholarships (US/EU)',
+        'Lower entry-level saturation than mainstream web development due to rare dual skills',
+        'Intellectually rich intersection of algorithms, statistics, and life sciences',
+      ],
+      cons: [
+        'Smaller number of local private-sector job openings in Bangladesh compared to general software',
+        'Senior R&D roles in biotech often expect a Master’s degree or PhD',
+        'Requires patience to master both molecular biology terminology and computational pipelines',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Outlook: Bioinformatics & Research Scientists',
+          url: 'https://www.bls.gov/ooh/computer-and-information-technology/computer-and-information-research-scientists.htm',
+          source: 'BLS.gov',
+          description: 'Strong 20%+ projected demand for computational & research scientists.',
+        ),
+        MarketLink(
+          label: 'Bioinformatics Jobs & Community Hub',
+          url: 'https://www.biostars.org/',
+          source: 'Biostars',
+          description: 'Active global bioinformatics community, Q&A, and computational biology workflows.',
+        ),
+        MarketLink(
+          label: 'Live Bioinformatics Openings (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=Bioinformatics%20Specialist',
+          source: 'LinkedIn Jobs',
+          description: 'Inspect current biotech, pharma, and genomics hiring worldwide.',
+        ),
+      ],
     ),
     JobRole(
       id: 'health_informatics_specialist',
@@ -385,6 +564,37 @@ class JobRolesData {
       internationalOpportunities: 'Substantial opportunities in UK (NHS Digital), USA, Canada, and Australia, where massive electronic medical record modernization projects are underway.',
       remoteAndFreelancing: 'Solid remote opportunities for FHIR API integrations, medical software QA, and clinical data transformation consulting.',
       careerGrowth: 'Clinical Systems Analyst → Health Informatics Consultant → Director of Healthcare Information Systems (Chief Medical Information Officer track).',
+      pros: [
+        'Recession-resistant healthcare sector with direct life-saving social impact',
+        'Strong institutional hiring from NGOs (WHO, UNICEF, icddr,b), hospitals, and government health programs',
+        'Blends technical integration with human empathy and hospital workflow design',
+        'Growing international demand for FHIR interoperability and digital health transformation',
+      ],
+      cons: [
+        'Slow bureaucratic decision cycles and strict regulatory compliance in hospitals',
+        'Often involves maintaining legacy clinical software alongside modern APIs',
+        'Lower starting pay in some public-sector roles compared to commercial FinTech or SaaS',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Outlook: Health Information Technologists',
+          url: 'https://www.bls.gov/ooh/healthcare/health-information-technologists-and-medical-registrars.htm',
+          source: 'BLS.gov',
+          description: 'Official career outlook and growth trends in digital healthcare IT.',
+        ),
+        MarketLink(
+          label: 'HL7 FHIR Global Healthcare Standard',
+          url: 'https://www.hl7.org/fhir/',
+          source: 'HL7.org',
+          description: 'Explore the international interoperability standard powering modern health apps.',
+        ),
+        MarketLink(
+          label: 'Live Health Informatics Roles (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=Health%20Informatics',
+          source: 'LinkedIn Jobs',
+          description: 'See current digital health, EHR, and clinical data opportunities globally.',
+        ),
+      ],
     ),
     JobRole(
       id: 'fintech_engineer',
@@ -449,6 +659,37 @@ class JobRolesData {
       internationalOpportunities: 'Enormous demand in global financial capitals: London, Singapore, New York, Frankfurt, and Dubai. FinTech engineers command premium salaries worldwide.',
       remoteAndFreelancing: 'High remote demand for payment gateway integrations, backend ledger development, and crypto/Web3 quantitative systems.',
       careerGrowth: 'Junior Payment Systems Engineer → Senior FinTech Backend Architect → Head of Engineering (Payments / Core Banking) → Chief Technology Officer (CTO).',
+      pros: [
+        'One of the highest-paying software engineering tracks in both Bangladesh and global financial hubs',
+        'Builds elite mastery in concurrency, distributed ledgers, security, and fault tolerance',
+        'Massive real-world reach — powering daily payments for tens of millions of citizens',
+        'High career prestige and strong mobility to London, Singapore, Dubai, and New York',
+      ],
+      cons: [
+        'Zero-tolerance for errors — a tiny rounding or race-condition bug can cost real money immediately',
+        'Heavy compliance, audit documentation, and strict PCI-DSS / central bank regulations',
+        'Peak traffic events (Eid, Black Friday, salary days) bring intense operational pressure',
+      ],
+      marketLinks: [
+        MarketLink(
+          label: 'U.S. BLS Outlook: Software & Financial Systems',
+          url: 'https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm',
+          source: 'BLS.gov',
+          description: 'Official employment outlook and earnings for high-reliability systems engineers.',
+        ),
+        MarketLink(
+          label: 'Backend & FinTech Compensation (Levels.fyi)',
+          url: 'https://www.levels.fyi/t/software-engineer/focus/backend',
+          source: 'Levels.fyi',
+          description: 'Real-world compensation data for backend and payments engineers.',
+        ),
+        MarketLink(
+          label: 'Live FinTech Engineer Market (LinkedIn)',
+          url: 'https://www.linkedin.com/jobs/search/?keywords=FinTech%20Backend%20Engineer',
+          source: 'LinkedIn Jobs',
+          description: 'Explore active FinTech, core banking, and payment switch engineering roles.',
+        ),
+      ],
     ),
   ];
 }

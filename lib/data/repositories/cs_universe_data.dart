@@ -70,6 +70,35 @@ class CSUniverseData {
           description: 'Statistical algorithms that learn from sample data without being explicitly programmed.',
           keyTechnologies: ['Scikit-learn', 'XGBoost', 'LightGBM', 'NumPy'],
           targetRoles: ['Machine Learning Engineer', 'Data Scientist'],
+          pros: [
+            'High demand across banking, e-commerce, telecom, and healthcare analytics',
+            'Tabular ML solves real business problems fast without needing massive GPU clusters',
+            'Strong gateway into both applied industry roles and academic research',
+          ],
+          cons: [
+            'Most real-world time goes into messy data cleaning rather than algorithm design',
+            'Models silently degrade over time (data drift) and need constant monitoring',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'BLS Data Scientists Market Outlook',
+              url: 'https://www.bls.gov/ooh/math/data-scientists.htm',
+              source: 'BLS.gov',
+              description: 'Projected job growth and salary benchmarks for statistical ML roles.',
+            ),
+            MarketLink(
+              label: 'Kaggle Real-World ML Competitions',
+              url: 'https://www.kaggle.com/competitions',
+              source: 'Kaggle',
+              description: 'See active industry ML challenges and benchmark datasets.',
+            ),
+            MarketLink(
+              label: 'AI & Data Scientist Roadmap',
+              url: 'https://roadmap.sh/ai-data-scientist',
+              source: 'Roadmap.sh',
+              description: 'Visual market skill checklist for core ML careers.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'deep_learning',
@@ -77,6 +106,29 @@ class CSUniverseData {
           description: 'Hierarchical representation learning using multi-layered deep neural network architectures.',
           keyTechnologies: ['PyTorch', 'TensorFlow', 'CUDA', 'TorchVision'],
           targetRoles: ['Deep Learning Researcher', 'AI Research Engineer'],
+          pros: [
+            'At the absolute frontier of modern AI breakthroughs and high-paying R&D labs',
+            'Strongest pathway for funded MS/PhD scholarships abroad',
+            'Transferable across vision, audio, protein folding, and multimodal systems',
+          ],
+          cons: [
+            'Requires strong linear algebra, calculus, and patience for slow GPU experiments',
+            'High compute cost and fierce competition for top research scientist positions',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'BLS Computer & AI Research Scientists',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/computer-and-information-research-scientists.htm',
+              source: 'BLS.gov',
+              description: '22%+ projected growth and research salary trends.',
+            ),
+            MarketLink(
+              label: 'ML & AI Engineer Global Salaries',
+              url: 'https://www.levels.fyi/t/software-engineer/focus/ml-ai',
+              source: 'Levels.fyi',
+              description: 'Compensation ranges for Deep Learning and AI Research engineers.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'nlp_genai',
@@ -84,6 +136,35 @@ class CSUniverseData {
           description: 'Enabling machines to read, understand, generate, and summarize human languages.',
           keyTechnologies: ['Hugging Face', 'LangChain', 'LlamaIndex', 'vLLM', 'Sentence-Transformers'],
           targetRoles: ['NLP Engineer', 'Generative AI Developer', 'LLM Architect'],
+          pros: [
+            'Explosive global startup and enterprise hiring for LLM, RAG, and AI agent builders',
+            'Exciting niche opportunities in low-resource Bangla NLP and voice AI',
+            'High remote freelance and global product-building leverage',
+          ],
+          cons: [
+            'Ecosystem shifts every few months — tools learned today can be replaced quickly',
+            'Managing hallucinations, evaluation reliability, and inference costs is tricky in production',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'AI Engineer Market Roadmap',
+              url: 'https://roadmap.sh/ai-engineer',
+              source: 'Roadmap.sh',
+              description: 'Current employer expectations for LLM & Generative AI engineers.',
+            ),
+            MarketLink(
+              label: 'Hugging Face Open Model Ecosystem',
+              url: 'https://huggingface.co/models',
+              source: 'Hugging Face',
+              description: 'Explore live open-source language models driving the GenAI market.',
+            ),
+            MarketLink(
+              label: 'Live Generative AI Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Generative%20AI%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'View current hiring trends and required stacks for GenAI roles.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'computer_vision',
@@ -91,6 +172,29 @@ class CSUniverseData {
           description: 'Extracting semantic understanding, object identification, and geometric depth from images and video feeds.',
           keyTechnologies: ['OpenCV', 'YOLO', 'Segment Anything (SAM)', 'MediaPipe'],
           targetRoles: ['Computer Vision Engineer', 'Perception Engineer'],
+          pros: [
+            'High visual gratification — you immediately see models detect objects, faces, or defects',
+            'Growing demand in medical imaging, autonomous vehicles, surveillance, and garment QA',
+            'Strong bridge between software AI and edge hardware devices',
+          ],
+          cons: [
+            'Real-world lighting, camera blur, and edge-case angles break lab-trained models easily',
+            'Collecting and annotating clean image/video datasets is slow and expensive',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Live Computer Vision Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Computer%20Vision%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'Explore active perception, medical imaging, and vision AI roles.',
+            ),
+            MarketLink(
+              label: 'BLS AI & Research Scientist Outlook',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/computer-and-information-research-scientists.htm',
+              source: 'BLS.gov',
+              description: 'Long-term market outlook for specialized AI research roles.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'robotics_rl',
@@ -98,6 +202,29 @@ class CSUniverseData {
           description: 'Training embodied agents to act inside dynamic environments via reward-driven optimization.',
           keyTechnologies: ['ROS 2', 'Gazebo', 'Gymnasium', 'Isaac Sim'],
           targetRoles: ['Robotics Software Engineer', 'Autonomous Systems Engineer'],
+          pros: [
+            'Thrilling tangible engineering where your algorithms control physical drones and robots',
+            'High global demand in warehouse automation, autonomous drones, and manufacturing',
+            'Strong academic research prestige and lab funding in Europe, US, and Japan',
+          ],
+          cons: [
+            'Hardware debugging is slow — physical sensors fail and simulation rarely matches reality perfectly',
+            'Fewer entry-level industry jobs locally in Bangladesh compared to software or cloud',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'ROS 2 Global Robotics Ecosystem',
+              url: 'https://www.ros.org/',
+              source: 'ROS.org',
+              description: 'Industry-standard open robotics middleware used worldwide.',
+            ),
+            MarketLink(
+              label: 'Live Robotics Engineer Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Robotics%20Software%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'Check global robotics and autonomous systems demand.',
+            ),
+          ],
         ),
       ],
     ),
@@ -169,6 +296,35 @@ class CSUniverseData {
           description: 'Constructing robust server-side business logic, APIs, and transactional data pipelines.',
           keyTechnologies: ['Go', 'Spring Boot', 'FastAPI', 'PostgreSQL', 'Redis', 'Docker'],
           targetRoles: ['Backend Engineer', 'Systems Engineer'],
+          pros: [
+            'Consistently highest and most stable engineering demand across startups and enterprises',
+            'Less visual churn than frontend — core database and API mastery ages very well',
+            'Direct stepping stone to high-paying Distributed Systems and FinTech roles',
+          ],
+          cons: [
+            'Invisible to end users until something breaks — high accountability for downtime and data loss',
+            'Debugging concurrency bugs, slow queries, and race conditions takes deep patience',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Backend Engineer Roadmap & Skills',
+              url: 'https://roadmap.sh/backend',
+              source: 'Roadmap.sh',
+              description: 'Comprehensive industry map of backend architectures and databases.',
+            ),
+            MarketLink(
+              label: 'Backend Engineer Global Pay (Levels.fyi)',
+              url: 'https://www.levels.fyi/t/software-engineer/focus/backend',
+              source: 'Levels.fyi',
+              description: 'Real-world compensation data for backend engineers.',
+            ),
+            MarketLink(
+              label: 'Stack Overflow Developer Market Survey',
+              url: 'https://survey.stackoverflow.co/',
+              source: 'Stack Overflow',
+              description: 'Annual global trends on backend languages, databases, and pay.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'frontend_web',
@@ -176,6 +332,35 @@ class CSUniverseData {
           description: 'Creating high-performance, accessible, and reactive user interfaces in the browser.',
           keyTechnologies: ['TypeScript', 'React', 'Next.js', 'Tailwind CSS', 'Web Vitals'],
           targetRoles: ['Frontend Engineer', 'Web Developer'],
+          pros: [
+            'Fastest visual feedback loop — great for newcomers who love seeing instant results',
+            'Abundant freelance, remote SaaS, and agency opportunities worldwide',
+            'Creative blend of engineering logic, visual design, and human interaction',
+          ],
+          cons: [
+            'Very crowded junior market — basic HTML/CSS/React clones face intense competition',
+            'JavaScript ecosystem evolves rapidly with frequent tooling and framework updates',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'U.S. BLS Outlook: Web Developers',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/web-developers.htm',
+              source: 'BLS.gov',
+              description: 'Official web development employment and compensation statistics.',
+            ),
+            MarketLink(
+              label: 'Frontend Developer Market Roadmap',
+              url: 'https://roadmap.sh/frontend',
+              source: 'Roadmap.sh',
+              description: 'Modern frontend skills expected by hiring managers.',
+            ),
+            MarketLink(
+              label: 'Frontend Engineer Compensation',
+              url: 'https://www.levels.fyi/t/software-engineer/focus/frontend',
+              source: 'Levels.fyi',
+              description: 'Compare frontend engineering pay across levels.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'mobile_app',
@@ -183,6 +368,35 @@ class CSUniverseData {
           description: 'Crafting responsive native and cross-platform apps for smartphones, tablets, and wearables.',
           keyTechnologies: ['Flutter', 'Dart', 'Kotlin', 'Swift', 'Jetpack Compose'],
           targetRoles: ['Mobile App Developer', 'Android/iOS Engineer'],
+          pros: [
+            'Massive mobile-first user base in Bangladesh and globally (payments, ride-sharing, health)',
+            'Cross-platform tools like Flutter let solo developers ship to Android & iOS rapidly',
+            'Strong indie app and remote product-engineering opportunities',
+          ],
+          cons: [
+            'Handling dozens of screen sizes, OS updates, and strict App Store / Play Store reviews is tedious',
+            'Offline caching, battery limits, and native platform quirks require extra care',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Mobile Engineer Salaries (Levels.fyi)',
+              url: 'https://www.levels.fyi/t/software-engineer/focus/mobile',
+              source: 'Levels.fyi',
+              description: 'Global compensation benchmarks for Android, iOS, and Flutter engineers.',
+            ),
+            MarketLink(
+              label: 'Flutter & Mobile Career Roadmap',
+              url: 'https://roadmap.sh/flutter',
+              source: 'Roadmap.sh',
+              description: 'Step-by-step industry checklist for mobile app developers.',
+            ),
+            MarketLink(
+              label: 'Live Mobile Developer Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Flutter%20Android%20Developer',
+              source: 'LinkedIn Jobs',
+              description: 'Check current hiring demand for mobile engineers.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'software_architecture',
@@ -190,6 +404,29 @@ class CSUniverseData {
           description: 'High-level structural blueprints ensuring software scalability, resilience, and maintainability.',
           keyTechnologies: ['Kubernetes', 'Apache Kafka', 'gRPC', 'Event-Driven Architectures'],
           targetRoles: ['Software Architect', 'Staff Engineer'],
+          pros: [
+            'Top-tier engineering compensation and strategic influence across entire organizations',
+            'Deep intellectual challenge solving scale, consistency, and reliability puzzles',
+            'Hard to replace with basic AI code generators because it demands system-wide judgment',
+          ],
+          cons: [
+            'Not an entry-level role — requires years of real production battle scars first',
+            'Heavy cross-team alignment, documentation, and responsibility when architectural bets fail',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Software Architect Roadmap',
+              url: 'https://roadmap.sh/software-architect',
+              source: 'Roadmap.sh',
+              description: 'Core architectural patterns and trade-offs expected at senior levels.',
+            ),
+            MarketLink(
+              label: 'Staff & Principal Engineer Salaries',
+              url: 'https://www.levels.fyi/t/software-engineer',
+              source: 'Levels.fyi',
+              description: 'Explore top-band compensation for Staff and Principal architects.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'sqa_testing',
@@ -197,6 +434,35 @@ class CSUniverseData {
           description: 'Automated verification, load testing, and systematic quality validation of software suites.',
           keyTechnologies: ['Playwright', 'Selenium', 'JMeter', 'Cypress', 'Appium'],
           targetRoles: ['QA Automation Engineer', 'Software Development Engineer in Test (SDET)'],
+          pros: [
+            'Very accessible and structured entry point into the software industry in Bangladesh',
+            'Automation engineers (SDETs) earn competitive salaries close to backend developers',
+            'Develops sharp product thinking and edge-case awareness valued in every tech team',
+          ],
+          cons: [
+            'Pure manual testing has a low salary ceiling and is increasingly automated',
+            'Can face tight release crunch when dev teams finish features right before deadlines',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'QA & Test Automation Roadmap',
+              url: 'https://roadmap.sh/qa',
+              source: 'Roadmap.sh',
+              description: 'Modern automation, CI testing, and SDET career path.',
+            ),
+            MarketLink(
+              label: 'BLS Software & QA Analysts Outlook',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm',
+              source: 'BLS.gov',
+              description: 'Official outlook covering software developers and QA analysts/testers.',
+            ),
+            MarketLink(
+              label: 'Live QA Automation Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=QA%20Automation%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'View current SDET and Playwright/Selenium market demand.',
+            ),
+          ],
         ),
       ],
     ),
@@ -267,6 +533,29 @@ class CSUniverseData {
           description: 'Authorized offensive probing of networks, web applications, and APIs to find vulnerabilities before adversaries do.',
           keyTechnologies: ['Burp Suite', 'Metasploit', 'Nmap', 'Kali Linux', 'SQLmap'],
           targetRoles: ['Penetration Tester', 'Offensive Security Consultant', 'Red Team Specialist'],
+          pros: [
+            'Exciting puzzle-solving work plus lucrative global Bug Bounty opportunities (HackerOne/Bugcrowd)',
+            'High consulting rates and strong demand for banking & web security assessments',
+            'Hands-on skills can be proven publicly through CTFs, labs, and responsible disclosures',
+          ],
+          cons: [
+            'Writing detailed vulnerability reports takes up nearly half the job — not just hacking terminals',
+            'Fewer pure entry-level pentest seats than defensive SOC roles; strict legal boundaries apply',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'OWASP Top 10 Security Standard',
+              url: 'https://owasp.org/www-project-top-ten/',
+              source: 'OWASP',
+              description: 'Core web security vulnerabilities every pentester and bug hunter studies.',
+            ),
+            MarketLink(
+              label: 'BLS Information Security Market Outlook',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/information-security-analysts.htm',
+              source: 'BLS.gov',
+              description: 'Strong projected hiring growth for offensive and defensive security.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'soc_defensive',
@@ -274,6 +563,29 @@ class CSUniverseData {
           description: 'Continuous 24/7 monitoring, log correlation, threat hunting, and containment of active attacks.',
           keyTechnologies: ['Splunk', 'Wazuh', 'CrowdStrike', 'Suricata', 'ELK Stack'],
           targetRoles: ['SOC Analyst', 'Incident Responder', 'Threat Hunter'],
+          pros: [
+            'Largest entry-level hiring pipeline into cybersecurity in Bangladesh banks and telecoms',
+            'Real-time frontline impact defending organizations against live intrusions',
+            'Clear progression into high-paying Incident Response and Threat Hunting',
+          ],
+          cons: [
+            'Shift work (nights/weekends) and repetitive false-positive alerts in Tier 1 roles',
+            'High adrenaline and stress during active ransomware or data breach containment',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Live SOC Analyst Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=SOC%20Analyst',
+              source: 'LinkedIn Jobs',
+              description: 'Inspect current entry and mid-level SOC hiring requirements.',
+            ),
+            MarketLink(
+              label: 'ISC2 Cybersecurity Workforce Report',
+              url: 'https://www.isc2.org/Insights',
+              source: 'ISC2',
+              description: 'Global talent gap metrics and defensive security hiring demand.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'cloud_appsec',
@@ -281,6 +593,29 @@ class CSUniverseData {
           description: 'Integrating automated security scanning, SAST/DAST, and secure code reviews directly into the CI/CD pipeline.',
           keyTechnologies: ['Snyk', 'SonarQube', 'Trivy', 'OWASP ZAP', 'GitLab CI'],
           targetRoles: ['AppSec Engineer', 'DevSecOps Engineer'],
+          pros: [
+            'Among the highest-paid security specialties because it combines coding + cloud + security',
+            'Normal daytime engineering hours (no 24/7 SOC shift rotations)',
+            'High remote hiring demand from global SaaS and FinTech companies',
+          ],
+          cons: [
+            'Requires solid software development and cloud background before specializing',
+            'Can create friction if developers see security gates as slowing down releases',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Security Engineer Global Salaries',
+              url: 'https://www.levels.fyi/t/security-engineer',
+              source: 'Levels.fyi',
+              description: 'Compensation benchmarks for AppSec and Cloud Security engineers.',
+            ),
+            MarketLink(
+              label: 'Cybersecurity & DevSecOps Roadmap',
+              url: 'https://roadmap.sh/cyber-security',
+              source: 'Roadmap.sh',
+              description: 'Skill expectations spanning secure coding, cloud IAM, and CI/CD.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'digital_forensics',
@@ -288,6 +623,29 @@ class CSUniverseData {
           description: 'Preserving, recovering, and analyzing electronic artifacts from seized disks, RAM, and network dumps for legal admissibility.',
           keyTechnologies: ['Autopsy', 'Volatility Memory Analyzer', 'FTK Imager', 'Wireshark'],
           targetRoles: ['Digital Forensics Examiner', 'Cybercrime Investigator'],
+          pros: [
+            'Fascinating detective-style technical work uncovering how breaches really happened',
+            'Valued across law enforcement, national CIRTs, banks, and forensic consulting firms',
+            'Deep OS and file-system mastery that few engineers possess',
+          ],
+          cons: [
+            'Niche job volume compared to SOC or AppSec — requires targeted networking',
+            'Strict chain-of-custody documentation and occasional emotionally tough cybercrime cases',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Live DFIR & Forensics Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Digital%20Forensics%20Incident%20Response',
+              source: 'LinkedIn Jobs',
+              description: 'Explore DFIR consultant and cyber investigation openings.',
+            ),
+            MarketLink(
+              label: 'BLS Information Security Outlook',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/information-security-analysts.htm',
+              source: 'BLS.gov',
+              description: 'Official market trends across security and forensic response.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'infosec_governance',
@@ -295,6 +653,29 @@ class CSUniverseData {
           description: 'Ensuring enterprise policies adhere to ISO 27001, PCI-DSS, GDPR, and national central bank IT audit guidelines.',
           keyTechnologies: ['ISO 27001', 'NIST CSF', 'CIS Benchmarks', 'Audit Management Tools'],
           targetRoles: ['IT Auditor', 'Information Security Manager', 'GRC Analyst'],
+          pros: [
+            'Great fit for CSE students who prefer strategy, risk analysis, and policy over heavy coding',
+            'Direct executive visibility and strong leadership path toward CISO / Risk Director',
+            'Stable corporate hours in banks, Big-4 consulting firms, and multinationals',
+          ],
+          cons: [
+            'Heavy documentation, spreadsheets, and regulatory audits can feel dry to hands-on coders',
+            'Often requires industry certifications (CISA, ISO Lead Auditor) to advance quickly',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Live GRC & IT Audit Roles (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Cybersecurity%20GRC%20Analyst',
+              source: 'LinkedIn Jobs',
+              description: 'Browse enterprise GRC, risk management, and IT audit opportunities.',
+            ),
+            MarketLink(
+              label: 'ISC2 Security Management Insights',
+              url: 'https://www.isc2.org/Insights',
+              source: 'ISC2',
+              description: 'Global trends in security governance, compliance, and leadership.',
+            ),
+          ],
         ),
       ],
     ),
@@ -364,6 +745,29 @@ class CSUniverseData {
           description: 'Architecting resilient, elastic, and cost-effective multi-tenant solutions on AWS, Azure, and Google Cloud.',
           keyTechnologies: ['AWS', 'Azure', 'GCP', 'Terraform', 'CloudFormation'],
           targetRoles: ['Cloud Engineer', 'Cloud Solutions Architect'],
+          pros: [
+            'High global salaries and strong remote/relocation demand across all continents',
+            'Cloud certifications (AWS/Azure/GCP) give newcomers a clear, verifiable skill signal',
+            'Every digital transformation project requires scalable cloud architecture',
+          ],
+          cons: [
+            'Cloud misconfigurations can quickly cause surprise bills or severe public data leaks',
+            'Hundreds of evolving managed cloud services make constant upskilling mandatory',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Cloud & DevOps Compensation (Levels.fyi)',
+              url: 'https://www.levels.fyi/t/devops-engineer',
+              source: 'Levels.fyi',
+              description: 'Verify global pay bands for Cloud Engineers and Solutions Architects.',
+            ),
+            MarketLink(
+              label: 'Live Cloud Engineer Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Cloud%20Solutions%20Architect',
+              source: 'LinkedIn Jobs',
+              description: 'Explore current AWS, Azure, and GCP engineering demand.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'devops_sre',
@@ -371,6 +775,29 @@ class CSUniverseData {
           description: 'Bridging development and IT operations through automated delivery, resilience testing, and metric monitoring.',
           keyTechnologies: ['Kubernetes', 'Docker', 'Prometheus', 'Grafana', 'ArgoCD'],
           targetRoles: ['DevOps Engineer', 'Site Reliability Engineer (SRE)'],
+          pros: [
+            'High leverage and compensation — companies pay generously for 99.99% uptime',
+            'Great blend of software automation, Linux internals, and distributed systems',
+            'Strong resistance to entry-level saturation due to real operational depth',
+          ],
+          cons: [
+            'On-call duty and stressful live outage triage are part of the job reality',
+            'Complex Kubernetes & YAML debugging can be frustrating without strong fundamentals',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'DevOps & SRE Roadmap',
+              url: 'https://roadmap.sh/devops',
+              source: 'Roadmap.sh',
+              description: 'Complete technical map of modern CI/CD, containers, and SRE.',
+            ),
+            MarketLink(
+              label: 'CNCF Cloud Native Landscape',
+              url: 'https://landscape.cncf.io/',
+              source: 'CNCF',
+              description: 'Explore the production tools used by SRE and platform teams.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'network_admin',
@@ -378,6 +805,29 @@ class CSUniverseData {
           description: 'Configuring enterprise routers, switches, firewalls, and telecom carrier backbone connections.',
           keyTechnologies: ['Cisco IOS', 'BGP', 'OSPF', 'MikroTik', 'Wireshark'],
           targetRoles: ['Network Engineer', 'Network Administrator', 'NOC Engineer'],
+          pros: [
+            'Steady local hiring across Bangladesh ISPs, telecoms (GP, Robi, Banglalink), and banks',
+            'Crystal-clear vendor certifications (CCNA, CCNP, MTCNA) respected worldwide',
+            'Strong foundation that easily pivots into Cloud Networking or Cybersecurity',
+          ],
+          cons: [
+            'Lower remote-work flexibility because physical data centers and routers need on-site presence',
+            'Traditional hardware-only roles are gradually shifting toward software-defined/cloud networking',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'U.S. BLS Outlook: Computer Network Architects',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/computer-network-architects.htm',
+              source: 'BLS.gov',
+              description: 'Official salary and employment data for network architects.',
+            ),
+            MarketLink(
+              label: 'U.S. BLS Outlook: Network & Systems Admins',
+              url: 'https://www.bls.gov/ooh/computer-and-information-technology/network-and-computer-systems-administrators.htm',
+              source: 'BLS.gov',
+              description: 'Market overview for enterprise networking and system administration.',
+            ),
+          ],
         ),
       ],
     ),
@@ -448,6 +898,29 @@ class CSUniverseData {
           description: 'Writing low-level code directly executed on microprocessors without high-level OS abstractions.',
           keyTechnologies: ['C', 'C++', 'FreeRTOS', 'ARM Cortex-M', 'ESP32'],
           targetRoles: ['Embedded Software Engineer', 'Firmware Developer'],
+          pros: [
+            'Deep engineering satisfaction — your C/Rust code literally moves motors, sensors, and medical gear',
+            'Much less crowded than web dev; core hardware-software skills stay valuable for decades',
+            'Strong global hiring in automotive (Germany, Japan), aerospace, and medical devices',
+          ],
+          cons: [
+            'Debugging hardware timing bugs with oscilloscopes is much harder than web console logs',
+            'Fewer remote jobs because you often need physical lab benches and prototype boards',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Embedded Systems Industry Portal',
+              url: 'https://www.embedded.com/',
+              source: 'Embedded.com',
+              description: 'Latest firmware architectures, MCU trends, and embedded industry news.',
+            ),
+            MarketLink(
+              label: 'Live Embedded Engineer Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=Embedded%20Firmware%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'Explore global demand in automotive, robotics, and firmware engineering.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'iot_systems',
@@ -455,6 +928,29 @@ class CSUniverseData {
           description: 'Deploying networks of connected smart devices that gather environmental telemetry and perform remote actuations.',
           keyTechnologies: ['LoRaWAN', 'MQTT', 'BLE', 'Edge Computing', 'Raspberry Pi'],
           targetRoles: ['IoT Solutions Engineer', 'Connected Devices Architect'],
+          pros: [
+            'Huge practical potential in Bangladesh for smart agriculture, flood sensors, and factory monitoring',
+            'Fun full-spectrum work combining sensors, wireless protocols, cloud dashboards, and mobile apps',
+            'Great space for university capstone projects, hardware startups, and national grants (iDEA)',
+          ],
+          cons: [
+            'Security vulnerabilities and battery life constraints in deployed devices are difficult to maintain',
+            'Fragmented hardware standards and supply-chain costs can slow down commercial scaling',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Live IoT Engineer Jobs (LinkedIn)',
+              url: 'https://www.linkedin.com/jobs/search/?keywords=IoT%20Engineer',
+              source: 'LinkedIn Jobs',
+              description: 'Inspect connected device, edge computing, and smart industrial roles.',
+            ),
+            MarketLink(
+              label: 'GitHub Octoverse Developer Trends',
+              url: 'https://github.blog/news-insights/octoverse/',
+              source: 'GitHub',
+              description: 'Annual global insights on C/C++, Rust, and open-source hardware/edge growth.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'hardware_semiconductor',
@@ -462,6 +958,29 @@ class CSUniverseData {
           description: 'Designing custom digital logic circuits, ASIC chips, and programmable gate arrays (FPGAs).',
           keyTechnologies: ['Verilog', 'VHDL', 'RISC-V', 'KiCAD', 'Vivado'],
           targetRoles: ['Hardware Design Engineer', 'FPGA Engineer', 'VLSI Design Engineer'],
+          pros: [
+            'Explosive global demand fueled by AI chips (NVIDIA, AMD, Apple, ARM) and growing VLSI firms in Bangladesh (Ulkasemi, Neural Semiconductor)',
+            'Extremely high job security and lucrative compensation once specialized',
+            'Deep mastery of how computers actually work down to the transistor level',
+          ],
+          cons: [
+            'Very steep learning curve and unforgiving verification — a chip bug costs millions to fix',
+            'Commercial EDA tools are expensive and entry often requires dedicated VLSI training or MS study',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'U.S. BLS Outlook: Computer Hardware Engineers',
+              url: 'https://www.bls.gov/ooh/architecture-and-engineering/computer-hardware-engineers.htm',
+              source: 'BLS.gov',
+              description: 'Official salary benchmarks and employment outlook for chip/hardware engineers.',
+            ),
+            MarketLink(
+              label: 'Hardware & Silicon Salaries (Levels.fyi)',
+              url: 'https://www.levels.fyi/t/hardware-engineer',
+              source: 'Levels.fyi',
+              description: 'Verify global VLSI, ASIC, and FPGA engineer compensation.',
+            ),
+          ],
         ),
       ],
     ),
@@ -531,6 +1050,29 @@ class CSUniverseData {
           description: 'Applying algorithms, machine learning, and statistical models to molecular biological data such as DNA, RNA, and proteins.',
           keyTechnologies: ['Biopython', 'R / Bioconductor', 'BLAST', 'Nextflow', 'SAMtools'],
           targetRoles: ['Bioinformatics Specialist', 'Computational Biologist'],
+          pros: [
+            'High-purpose scientific work accelerating medicine, genomics, and agriculture',
+            'Strongest availability of funded MS/PhD programs in Europe and North America',
+            'Less crowded than mainstream web development due to cross-domain specialization',
+          ],
+          cons: [
+            'Fewer commercial entry-level jobs locally; advanced roles often prefer an MS/PhD',
+            'Biological datasets are noisy and require careful statistical validation',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'BLS Biochemists & Computational Science Outlook',
+              url: 'https://www.bls.gov/ooh/life-physical-and-social-science/biochemists-and-biophysicists.htm',
+              source: 'BLS.gov',
+              description: 'Employment outlook for biotech and computational life-science careers.',
+            ),
+            MarketLink(
+              label: 'Biostars Global Bioinformatics Hub',
+              url: 'https://www.biostars.org/',
+              source: 'Biostars',
+              description: 'Explore live genomics workflows, tools, and global research discussions.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'health_informatics',
@@ -538,6 +1080,29 @@ class CSUniverseData {
           description: 'Designing medical software, hospital EHR systems, medical imaging PACS, and clinical decision support tools.',
           keyTechnologies: ['HL7 FHIR', 'DICOM', 'SNOMED CT', 'SQL', 'Python'],
           targetRoles: ['Health Informatics Specialist', 'Medical Data Analyst'],
+          pros: [
+            'Direct humanitarian impact improving patient safety and national healthcare access',
+            'Stable demand across global health NGOs (WHO, UNICEF, icddr,b) and hospital networks',
+            'Combines technical systems design with meaningful clinical collaboration',
+          ],
+          cons: [
+            'Strict medical privacy regulations and slow institutional adoption cycles',
+            'Dealing with fragmented legacy hospital databases can be frustrating',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'BLS Health Information Technologists Outlook',
+              url: 'https://www.bls.gov/ooh/healthcare/health-information-technologists-and-medical-registrars.htm',
+              source: 'BLS.gov',
+              description: 'Official growth projections for clinical and health IT professionals.',
+            ),
+            MarketLink(
+              label: 'HL7 FHIR Digital Health Standard',
+              url: 'https://www.hl7.org/fhir/',
+              source: 'HL7.org',
+              description: 'Core international API standard used in modern HealthTech.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'gis_spatial',
@@ -545,6 +1110,29 @@ class CSUniverseData {
           description: 'Capturing, analyzing, and visualizing spatial and geographic data from satellites, drones, and GPS networks.',
           keyTechnologies: ['QGIS', 'ArcGIS', 'PostGIS', 'GDAL', 'Leaflet / Mapbox'],
           targetRoles: ['GIS Specialist', 'Spatial Data Engineer'],
+          pros: [
+            'Vital for Bangladesh climate resilience, flood mapping, urban planning, and ride-hailing logistics',
+            'Visually compelling work turning raw satellite & GPS feeds into actionable maps',
+            'Strong demand in international development agencies, climate-tech, and mobility startups',
+          ],
+          cons: [
+            'Specialized niche with fewer private tech openings than general software engineering',
+            'Combining GIS with Python/PostGIS/AI is essential to avoid low-pay manual map digitization',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'BLS Cartographers & GIS Specialists Outlook',
+              url: 'https://www.bls.gov/ooh/architecture-and-engineering/cartographers-and-photogrammetrists.htm',
+              source: 'BLS.gov',
+              description: 'Official market trends for GIS, satellite mapping, and spatial analysis.',
+            ),
+            MarketLink(
+              label: 'QGIS Open-Source Spatial Ecosystem',
+              url: 'https://www.qgis.org/',
+              source: 'QGIS.org',
+              description: 'Explore industry-standard open spatial analysis and mapping tools.',
+            ),
+          ],
         ),
         CSSubField(
           id: 'ui_ux_hci',
@@ -552,6 +1140,35 @@ class CSUniverseData {
           description: 'Bridging human psychology and digital technology through research, wireframing, and interaction design.',
           keyTechnologies: ['Figma', 'User Research', 'Design Systems', 'Usability Testing'],
           targetRoles: ['UI/UX Engineer', 'Product Designer', 'HCI Researcher'],
+          pros: [
+            'Ideal for creative CSE students who love human psychology, visuals, and product strategy',
+            'High remote freelance and global SaaS product-design demand',
+            'CSE students who both design in Figma AND understand frontend code are rare and highly valued',
+          ],
+          cons: [
+            'Portfolio quality matters more than degrees — breaking into the first role requires strong case studies',
+            'Subjective stakeholder feedback cycles can require strong communication and diplomacy',
+          ],
+          marketLinks: [
+            MarketLink(
+              label: 'Product Designer Global Pay (Levels.fyi)',
+              url: 'https://www.levels.fyi/t/product-designer',
+              source: 'Levels.fyi',
+              description: 'Compare compensation across UI/UX and Product Design career levels.',
+            ),
+            MarketLink(
+              label: 'UX Design Career Roadmap',
+              url: 'https://roadmap.sh/ux-design',
+              source: 'Roadmap.sh',
+              description: 'Structured guide to UX research, accessibility, and design systems.',
+            ),
+            MarketLink(
+              label: 'Nielsen Norman Group UX Research',
+              url: 'https://www.nngroup.com/articles/',
+              source: 'NN/g',
+              description: 'Evidence-based usability and HCI research articles.',
+            ),
+          ],
         ),
       ],
     ),

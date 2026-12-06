@@ -1,3 +1,6 @@
+import 'market_link.dart';
+export 'market_link.dart';
+
 class JobRole {
   final String id;
   final String title;
@@ -20,6 +23,9 @@ class JobRole {
   final String internationalOpportunities;
   final String remoteAndFreelancing;
   final String careerGrowth;
+  final List<String> pros;
+  final List<String> cons;
+  final List<MarketLink> marketLinks;
 
   const JobRole({
     required this.id,
@@ -43,5 +49,8 @@ class JobRole {
     required this.internationalOpportunities,
     required this.remoteAndFreelancing,
     required this.careerGrowth,
+    this.pros = const [],
+    this.cons = const [],
+    this.marketLinks = const [],
   });
 }

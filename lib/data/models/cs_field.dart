@@ -1,3 +1,6 @@
+import 'market_link.dart';
+export 'market_link.dart';
+
 class CSField {
   final String id;
   final String name;
@@ -54,6 +57,9 @@ class CSSubField {
   final String description;
   final List<String> keyTechnologies;
   final List<String> targetRoles;
+  final List<String> pros;
+  final List<String> cons;
+  final List<MarketLink> marketLinks;
 
   const CSSubField({
     required this.id,
@@ -61,5 +67,8 @@ class CSSubField {
     required this.description,
     required this.keyTechnologies,
     required this.targetRoles,
+    this.pros = const [],
+    this.cons = const [],
+    this.marketLinks = const [],
   });
 }

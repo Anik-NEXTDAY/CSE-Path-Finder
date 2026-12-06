@@ -6,6 +6,7 @@ import '../../../data/repositories/practical_challenges_data.dart';
 import '../../../providers/user_profile_provider.dart';
 import '../../widgets/language_switcher_button.dart';
 import 'career_quiz_screen.dart';
+import 'career_stories_screen.dart';
 import 'challenge_runner_screen.dart';
 import 'skill_gap_analyzer_screen.dart';
 import '../../widgets/section_header.dart';
@@ -31,6 +32,102 @@ class DiscoverTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // 0. Newcomer Real Tech Stories, Curiosity & Excitement Quiz Hero Card
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.accentAmber.withOpacity(0.18),
+                    AppColors.darkSurface,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.accentAmber.withOpacity(0.45)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAmber.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.auto_stories_outlined,
+                          color: AppColors.accentAmber,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.isBangla
+                                  ? 'বাস্তব টেক গল্প ও আগ্রহ কুইজ'
+                                  : 'Real Tech Stories & Excitement Quiz',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              context.isBangla
+                                  ? 'নতুনদের জন্য রোমাঞ্চকর গল্প • সচেতনতা • কৌতূহল'
+                                  : 'Start Here for Newcomers • Stories • Curiosity • Awareness',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.accentAmber,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Explore 7 gripping true engineering stories (Apollo 11, WannaCry, AlphaFold, Linux, Bangladesh FinTech & more), unlock curiosity questions, and take each story’s mini-quiz to observe what genuinely excites you most.',
+                    style: TextStyle(
+                      color: AppColors.darkTextSecondary,
+                      fontSize: 12.8,
+                      height: 1.48,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.accentAmber,
+                        foregroundColor: Colors.black,
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const CareerStoriesScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.local_fire_department, size: 18),
+                      label: const Text('Explore Tech Stories & Quiz'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
             // 1. Smart Interest & Career Assessment Hero Card
             Container(
               padding: const EdgeInsets.all(18),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/cs_field.dart';
+import '../../widgets/market_pros_cons_section.dart';
 import '../../widgets/section_header.dart';
 
 class FieldDetailScreen extends StatelessWidget {
@@ -113,10 +114,14 @@ class FieldDetailScreen extends StatelessWidget {
             if (field.subFields.isNotEmpty) ...[
               SectionHeader(
                 title: 'Specialized Sub-Fields (${field.subFields.length})',
-                subtitle: 'Specific focus areas within ${field.name}',
+                subtitle: 'Tap any sub-field to inspect its pros, cons & live market links',
               ),
               ...field.subFields.map((sub) {
+                final hasMarketDetails = sub.pros.isNotEmpty ||
+                    sub.cons.isNotEmpty ||
+                    sub.marketLinks.isNotEmpty;
                 return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
                   child: Padding(
                     padding: const EdgeInsets.all(12.0),
                     child: Column(
@@ -143,6 +148,49 @@ class FieldDetailScreen extends StatelessWidget {
                             );
                           }).toList(),
                         ),
+                        if (sub.targetRoles.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Target Roles: ${sub.targetRoles.join(' • ')}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11,
+                              color: AppColors.primaryLight,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                        if (hasMarketDetails) ...[
+                          const SizedBox(height: 6),
+                          Theme(
+                            data: theme.copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              childrenPadding: const EdgeInsets.only(top: 6),
+                              dense: true,
+                              leading: const Icon(
+                                Icons.insights_outlined,
+                                size: 18,
+                                color: AppColors.accentCyan,
+                              ),
+                              title: const Text(
+                                'Pros, Cons & Live Market View',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accentCyan,
+                                ),
+                              ),
+                              children: [
+                                MarketProsConsSection(
+                                  pros: sub.pros,
+                                  cons: sub.cons,
+                                  marketLinks: sub.marketLinks,
+                                  compact: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
