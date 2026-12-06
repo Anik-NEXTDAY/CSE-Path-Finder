@@ -516,7 +516,7 @@ void main() {
       expect(AccountProvider.looksLikeEmail('Dr. Shafiur Rahman'), isFalse);
     });
 
-    test('userFromProfileMap sanitizes email-like names and preserves ID & email', () {
+    test('userFromProfileMap sanitizes email-like & role names and preserves ID & email', () {
       final accountProvider = AccountProvider();
       final mapped = accountProvider.userFromProfileMap({
         'id': 'uuid-123',
@@ -529,10 +529,26 @@ void main() {
         'is_verified': true,
       });
 
-      expect(mapped.name, 'Faculty Member');
+      expect(mapped.name, 'Unnamed User');
       expect(mapped.teacherId, 'CSE-TEA-55001');
       expect(mapped.email, 'faculty@gmail.com');
       expect(mapped.isVerifiedTeacher, isTrue);
+
+      final dualAdminTeacher = accountProvider.userFromProfileMap({
+        'id': 'uuid-456',
+        'role': 'admin',
+        'name': 'onlinejob00016',
+        'teacher_id': 'CSE-TEA-63036',
+        'admin_id': 'CSE-ADM-63036',
+        'official_email': 'onlinejob00016@gmail.com',
+        'institution': 'GSTU',
+        'designation': 'CSE',
+        'is_verified': true,
+      });
+
+      expect(dualAdminTeacher.name, isNot('Administrator'));
+      expect(AccountProvider.isPlaceholderRoleName('Administrator'), isTrue);
+      expect(AccountProvider.safeDisplayName('Administrator', fallback: 'Unnamed User'), 'Unnamed User');
     });
 
     test('lookupUserProfileAsync & fetchAdminsAsync resolve Student, Teacher, and Admin by ID', () async {

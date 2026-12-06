@@ -244,69 +244,87 @@ class AccountProvider extends ChangeNotifier {
               .maybeSingle();
 
           final existingName = existing?['name']?.toString().trim() ?? '';
-          final localValidName =
-              (localUser != null && !looksLikeEmail(localUser.name) && localUser.name.trim().isNotEmpty)
-                  ? localUser.name.trim()
-                  : '';
-          final shouldUpsert = existing == null ||
-              existingName.isEmpty ||
+          final existingEmail = existing?['official_email']?.toString().trim() ?? cleanEmail;
+          final localValidName = (localUser != null &&
+                  !isPlaceholderRoleName(localUser.name) &&
+                  !looksLikeEmail(localUser.name) &&
+                  !looksLikeRoleId(localUser.name) &&
+                  localUser.name.trim().isNotEmpty)
+              ? localUser.name.trim()
+              : '';
+          final existingInvalid = existingName.isEmpty ||
               looksLikeEmail(existingName) ||
+              looksLikeRoleId(existingName) ||
+              isPlaceholderRoleName(existingName) ||
+              isEmailLocalPartMatch(existingName, email: cleanEmail, officialEmail: existingEmail);
+          final shouldSyncProfile = existing == null ||
+              existingInvalid ||
               (localValidName.isNotEmpty && existingName != localValidName);
 
-          if (shouldUpsert) {
+          if (shouldSyncProfile) {
             final roleToPersist = existing?['role']?.toString().trim().isNotEmpty == true
                 ? existing!['role'].toString()
                 : (localUser?.role.name ?? UserRole.student.name);
-            final roleFallback = roleToPersist == 'admin'
-                ? 'Administrator'
-                : (roleToPersist == 'teacher' ? 'Faculty Member' : 'Student');
-            final fallbackName = _resolveDisplayName(
+            final resolvedName = _resolveDisplayName(
               profileName: localValidName,
               localName: existingName,
               metadataName: supaUser.userMetadata?['name']?.toString() ??
                   supaUser.userMetadata?['full_name']?.toString(),
-              fallback: roleFallback,
+              email: cleanEmail,
+              officialEmail: existingEmail,
+              fallback: 'User',
             );
-            final isVerifiedFlag = existing?['is_verified'] == true ||
-                existing?['verification_status']?.toString() == 'verified' ||
-                (localUser?.verificationStatus == VerificationStatus.verified);
-            final verifStatus = existing?['verification_status']?.toString() ??
-                localUser?.verificationStatus.name ??
-                VerificationStatus.notVerified.name;
 
-            final payload = <String, dynamic>{
-              'role': roleToPersist,
-              'name': fallbackName,
-              'student_id': (localUser != null && localUser.studentId.isNotEmpty)
-                  ? localUser.studentId
-                  : (existing?['student_id'] ?? (roleToPersist == 'student' ? generateStudentId() : null)),
-              'teacher_id': (localUser != null && localUser.teacherId.isNotEmpty)
-                  ? localUser.teacherId
-                  : existing?['teacher_id'],
-              'admin_id': (localUser != null && localUser.adminId.isNotEmpty)
-                  ? localUser.adminId
-                  : existing?['admin_id'],
-              'academic_level': localUser?.academicLevel ?? existing?['academic_level'] ?? '1st Year CSE',
-              'semester': localUser?.semester ?? existing?['semester'] ?? 1,
-              'department': localUser?.department ?? existing?['department'] ?? 'Department of Computer Science & Engineering',
-              'academic_year': localUser?.academicYear ?? existing?['academic_year'] ?? '2025-2026',
-              'target_career_role': localUser?.targetCareerRole ?? existing?['target_career_role'] ?? 'Software Engineer',
-              'institution': localUser?.institution ?? existing?['institution'] ?? 'Department of CSE',
-              'designation': (localUser != null && localUser.designation.isNotEmpty)
-                  ? localUser.designation
-                  : existing?['designation'],
-              'official_email': (localUser != null && localUser.officialEmail.isNotEmpty)
-                  ? localUser.officialEmail
-                  : (supaUser.email ?? cleanEmail),
-              'expertise': localUser?.expertise ?? existing?['expertise'] ?? ['Software Engineering', 'Algorithms'],
-              'bio': localUser?.bio ?? existing?['bio'] ?? '',
-              'verification_status': verifStatus,
-              'is_verified': isVerifiedFlag,
-              'is_active': true,
-              'created_at': existing?['created_at'] ?? DateTime.now().toIso8601String(),
-            };
-
-            await SupabaseAuthService.upsertProfile(payload);
+            if (existing == null) {
+              final isVerifiedFlag = localUser?.verificationStatus == VerificationStatus.verified;
+              final verifStatus = localUser?.verificationStatus.name ??
+                  VerificationStatus.notVerified.name;
+              final payload = <String, dynamic>{
+                'role': roleToPersist,
+                'name': resolvedName,
+                'student_id': (localUser != null && localUser.studentId.isNotEmpty)
+                    ? localUser.studentId
+                    : (roleToPersist == 'student' ? generateStudentId() : null),
+                'teacher_id': (localUser != null && localUser.teacherId.isNotEmpty)
+                    ? localUser.teacherId
+                    : null,
+                'admin_id': (localUser != null && localUser.adminId.isNotEmpty)
+                    ? localUser.adminId
+                    : null,
+                'academic_level': localUser?.academicLevel ?? '1st Year CSE',
+                'semester': localUser?.semester ?? 1,
+                'department': localUser?.department ?? 'Department of Computer Science & Engineering',
+                'academic_year': localUser?.academicYear ?? '2025-2026',
+                'target_career_role': localUser?.targetCareerRole ?? 'Software Engineer',
+                'institution': localUser?.institution ?? 'Department of CSE',
+                'designation': (localUser != null && localUser.designation.isNotEmpty)
+                    ? localUser.designation
+                    : null,
+                'official_email': (localUser != null && localUser.officialEmail.isNotEmpty)
+                    ? localUser.officialEmail
+                    : (supaUser.email ?? cleanEmail),
+                'expertise': localUser?.expertise ?? ['Software Engineering', 'Algorithms'],
+                'bio': localUser?.bio ?? '',
+                'verification_status': verifStatus,
+                'is_verified': isVerifiedFlag,
+                'is_active': true,
+                'created_at': DateTime.now().toIso8601String(),
+              };
+              await SupabaseAuthService.upsertProfile(payload);
+            } else {
+              // Update only non-privileged fields so protect_privileged_profile_fields trigger never rejects
+              final safeUpdate = <String, dynamic>{
+                if (resolvedName != 'User') 'name': resolvedName,
+                'official_email': (localUser != null && localUser.officialEmail.isNotEmpty)
+                    ? localUser.officialEmail
+                    : (supaUser.email ?? cleanEmail),
+                'updated_at': DateTime.now().toIso8601String(),
+              };
+              await Supabase.instance.client
+                  .from('profiles')
+                  .update(safeUpdate)
+                  .eq('id', supaUser.id);
+            }
           }
         }
       } catch (e) {
@@ -350,6 +368,21 @@ class AccountProvider extends ChangeNotifier {
     return false;
   }
 
+  /// Returns `true` when [value] is a generic role/placeholder label rather than a real person's name.
+  static bool isPlaceholderRoleName(String value) {
+    const placeholders = {
+      'administrator',
+      'admin',
+      'faculty member',
+      'teacher',
+      'student',
+      'cse user',
+      'unnamed user',
+      'user',
+    };
+    return placeholders.contains(value.trim().toLowerCase());
+  }
+
   /// Returns `true` when [value] merely repeats the local-part prefix before `@`
   /// of [email] or [officialEmail] (e.g. `onlinejob00016` from `onlinejob00016@gmail.com`).
   static bool isEmailLocalPartMatch(
@@ -369,11 +402,11 @@ class AccountProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Sanitizes a user display name so email addresses, email prefixes, and
-  /// generated role IDs are never shown in place of a user's real name.
+  /// Sanitizes a user display name so emails, role IDs, and generic role
+  /// labels (like `Administrator` or `Faculty Member`) are never shown as names.
   static String safeDisplayName(
     String? rawName, {
-    String fallback = 'CSE User',
+    String fallback = 'Unnamed User',
     String? email,
     String? officialEmail,
   }) {
@@ -381,6 +414,7 @@ class AccountProvider extends ChangeNotifier {
     if (trimmed.isNotEmpty &&
         !looksLikeEmail(trimmed) &&
         !looksLikeRoleId(trimmed) &&
+        !isPlaceholderRoleName(trimmed) &&
         !isEmailLocalPartMatch(
           trimmed,
           email: email,
@@ -397,14 +431,15 @@ class AccountProvider extends ChangeNotifier {
     String? metadataName,
     String? email,
     String? officialEmail,
-    String fallback = 'CSE User',
+    String fallback = 'Unnamed User',
   }) {
-    // Pass 1: Prefer a genuine human name (excluding emails, IDs, and email prefixes)
+    // Pass 1: Prefer a genuine human name (excluding emails, IDs, role placeholders, and email prefixes)
     for (final candidate in [profileName, localName, metadataName]) {
       final trimmed = (candidate ?? '').trim();
       if (trimmed.isNotEmpty &&
           !looksLikeEmail(trimmed) &&
           !looksLikeRoleId(trimmed) &&
+          !isPlaceholderRoleName(trimmed) &&
           !isEmailLocalPartMatch(
             trimmed,
             email: email,
@@ -413,16 +448,30 @@ class AccountProvider extends ChangeNotifier {
         return trimmed;
       }
     }
-    // Pass 2: If no non-prefix name exists anywhere, avoid emails/IDs
+    // Pass 2: If only an account handle exists (e.g. legacy row without metadata name), keep it rather than printing "Administrator"
     for (final candidate in [metadataName, profileName, localName]) {
       final trimmed = (candidate ?? '').trim();
       if (trimmed.isNotEmpty &&
           !looksLikeEmail(trimmed) &&
-          !looksLikeRoleId(trimmed)) {
+          !looksLikeRoleId(trimmed) &&
+          !isPlaceholderRoleName(trimmed)) {
         return trimmed;
       }
     }
     return fallback;
+  }
+
+  /// True when the active signed-in user still has an unset or email-prefix/placeholder display name.
+  bool get needsDisplayNameSetup {
+    final user = _currentUser;
+    if (user == null) return false;
+    final clean = safeDisplayName(
+      user.name,
+      email: user.email,
+      officialEmail: user.officialEmail,
+      fallback: '',
+    );
+    return clean.isEmpty;
   }
 
   // ── Supabase Admin & Role Sync (Requirement 1) ───────────────────────────────
@@ -471,13 +520,6 @@ class AccountProvider extends ChangeNotifier {
         cachedLocal = _currentUser;
       }
 
-      final rawRoleStr = profile?['role']?.toString().trim().toLowerCase() ??
-          cachedLocal?.role.name ??
-          'student';
-      final roleFallback = rawRoleStr == 'admin'
-          ? 'Administrator'
-          : (rawRoleStr == 'teacher' ? 'Faculty Member' : 'Student');
-
       final metadataName = supaUser.userMetadata?['name']?.toString() ??
           supaUser.userMetadata?['full_name']?.toString();
       final resolvedName = _resolveDisplayName(
@@ -486,7 +528,7 @@ class AccountProvider extends ChangeNotifier {
         metadataName: metadataName,
         email: cleanEmail,
         officialEmail: dbOfficialEmail,
-        fallback: roleFallback,
+        fallback: 'Unnamed User',
       );
 
       final dbAvatar = profile?['avatar_url']?.toString().trim() ?? '';
@@ -500,13 +542,20 @@ class AccountProvider extends ChangeNotifier {
         final dbNameInvalid = rawDbName.isEmpty ||
             looksLikeEmail(rawDbName) ||
             looksLikeRoleId(rawDbName) ||
+            isPlaceholderRoleName(rawDbName) ||
             isEmailLocalPartMatch(
               rawDbName,
               email: cleanEmail,
               officialEmail: dbOfficialEmail,
             );
         final healMap = <String, dynamic>{};
-        if (dbNameInvalid && resolvedName != roleFallback) {
+        if (dbNameInvalid &&
+            resolvedName != 'Unnamed User' &&
+            !isEmailLocalPartMatch(
+              resolvedName,
+              email: cleanEmail,
+              officialEmail: dbOfficialEmail,
+            )) {
           healMap['name'] = resolvedName;
         }
         if (dbOfficialEmail.isEmpty && cleanEmail.isNotEmpty) {
@@ -1457,26 +1506,23 @@ class AccountProvider extends ChangeNotifier {
     final cleanId = studentId.trim().toUpperCase();
     for (final a in _allAccounts) {
       if (cleanId.isNotEmpty && a.studentId.toUpperCase() == cleanId) {
-        final real = safeDisplayName(
-          a.name,
-          email: a.email,
-          officialEmail: a.officialEmail,
+        final resolved = _resolveDisplayName(
+          profileName: a.name,
           fallback: '',
         );
-        if (real.isNotEmpty) return real;
+        if (resolved.isNotEmpty) return resolved;
       }
     }
     for (final c in _connections) {
       if (cleanId.isNotEmpty && c.studentId.toUpperCase() == cleanId) {
-        final real = safeDisplayName(
-          c.studentName,
-          email: c.studentEmail,
+        final resolved = _resolveDisplayName(
+          profileName: c.studentName,
           fallback: '',
         );
-        if (real.isNotEmpty) return real;
+        if (resolved.isNotEmpty) return resolved;
       }
     }
-    return safeDisplayName(candidateName, fallback: 'Student');
+    return _resolveDisplayName(profileName: candidateName, fallback: 'Student');
   }
 
   /// Resolves a teacher's real display name from known accounts/connections.
@@ -1487,22 +1533,20 @@ class AccountProvider extends ChangeNotifier {
     final cleanId = teacherId.trim().toUpperCase();
     for (final a in _allAccounts) {
       if (cleanId.isNotEmpty && a.teacherId.toUpperCase() == cleanId) {
-        final real = safeDisplayName(
-          a.name,
-          email: a.email,
-          officialEmail: a.officialEmail,
+        final resolved = _resolveDisplayName(
+          profileName: a.name,
           fallback: '',
         );
-        if (real.isNotEmpty) return real;
+        if (resolved.isNotEmpty) return resolved;
       }
     }
     for (final c in _connections) {
       if (cleanId.isNotEmpty && c.teacherId.toUpperCase() == cleanId) {
-        final real = safeDisplayName(c.teacherName, fallback: '');
-        if (real.isNotEmpty) return real;
+        final resolved = _resolveDisplayName(profileName: c.teacherName, fallback: '');
+        if (resolved.isNotEmpty) return resolved;
       }
     }
-    return safeDisplayName(candidateName, fallback: 'Faculty Member');
+    return _resolveDisplayName(profileName: candidateName, fallback: 'Faculty Member');
   }
 
   void _updateAccountInList(UserAccount account) {
@@ -2157,9 +2201,6 @@ class AccountProvider extends ChangeNotifier {
       (r) => r.name == roleStr,
       orElse: () => UserRole.student,
     );
-    final roleFallback = parsedRole == UserRole.admin
-        ? 'Administrator'
-        : (parsedRole == UserRole.teacher ? 'Faculty Member' : 'Student');
     final rawEmail = row['email']?.toString().trim() ?? '';
     final officialEmail = row['official_email']?.toString().trim() ?? '';
     final effectiveEmail = rawEmail.isNotEmpty ? rawEmail : officialEmail;
@@ -2181,11 +2222,11 @@ class AccountProvider extends ChangeNotifier {
       role: parsedRole,
       authorizedRoles: authorized,
       activeRole: parsedRole,
-      name: safeDisplayName(
-        row['name']?.toString(),
-        fallback: roleFallback,
+      name: _resolveDisplayName(
+        profileName: row['name']?.toString(),
         email: effectiveEmail,
         officialEmail: officialEmail,
+        fallback: 'Unnamed User',
       ),
       email: effectiveEmail,
       avatarUrl: row['avatar_url']?.toString(),

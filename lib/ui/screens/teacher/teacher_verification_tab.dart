@@ -6,6 +6,7 @@ import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 
 class TeacherVerificationTab extends StatefulWidget {
   const TeacherVerificationTab({super.key});
@@ -302,7 +303,7 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
                   admin.name,
                   email: admin.email,
                   officialEmail: admin.officialEmail,
-                  fallback: 'Administrator',
+                  fallback: admin.name.trim().isNotEmpty ? admin.name.trim() : 'Unnamed User',
                 );
                 final adminId = admin.adminId.isNotEmpty ? admin.adminId : admin.id;
                 final designation = admin.adminDesignation.isNotEmpty
@@ -340,6 +341,13 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                const SizedBox(height: 3),
+                                UserRoleBadge(
+                                  role: UserRole.admin,
+                                  authorizedRoles: admin.authorizedRoles,
+                                  fontSize: 9,
+                                ),
+                                const SizedBox(height: 3),
                                 if (designation.isNotEmpty || admin.institution.isNotEmpty)
                                   Text(
                                     [designation, admin.institution].where((s) => s.isNotEmpty).join(' • '),

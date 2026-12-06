@@ -7,6 +7,7 @@ import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 import 'teacher_review_screen.dart';
 
 class TeacherHistoryTab extends StatelessWidget {
@@ -121,17 +122,20 @@ class TeacherHistoryTab extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 const Icon(Icons.person_outline, size: 14, color: AppColors.accentCyan),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    'Student: ${accountProvider.resolveStudentDisplayName(item.studentId, candidateName: item.studentName)} (${item.studentId})',
-                                    style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.w500),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                Text(
+                                  accountProvider.resolveStudentDisplayName(item.studentId, candidateName: item.studentName),
+                                  style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.w500),
+                                ),
+                                const UserRoleBadge(role: UserRole.student, fontSize: 9),
+                                Text(
+                                  '(${item.studentId})',
+                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                                 ),
                               ],
                             ),

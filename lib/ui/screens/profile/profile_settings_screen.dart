@@ -9,6 +9,7 @@ import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/app_state_provider.dart';
 import 'package:cse_pathfinder/providers/user_profile_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/admin/admin_verification_screen.dart';
 import 'package:cse_pathfinder/ui/screens/splash_onboarding_screen.dart';
@@ -336,6 +337,17 @@ class ProfileSettingsScreen extends StatelessWidget {
         : user.isTeacher
             ? user.teacherId
             : user.adminId;
+    final displayName = AccountProvider.safeDisplayName(
+      user.name,
+      email: user.email,
+      officialEmail: user.officialEmail,
+      fallback: (!AccountProvider.looksLikeEmail(user.name) &&
+              !AccountProvider.looksLikeRoleId(user.name) &&
+              !AccountProvider.isPlaceholderRoleName(user.name) &&
+              user.name.trim().isNotEmpty)
+          ? user.name.trim()
+          : (isBangla ? 'নাম নির্ধারিত নয়' : 'Set Your Full Name'),
+    );
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -355,14 +367,7 @@ class ProfileSettingsScreen extends StatelessWidget {
             children: [
               UserAvatar(
                 avatarUrl: user.avatarUrl,
-                displayName: AccountProvider.safeDisplayName(
-                  user.name,
-                  email: user.email,
-                  officialEmail: user.officialEmail,
-                  fallback: user.isAdmin
-                      ? 'Administrator'
-                      : (user.isTeacher ? 'Faculty Member' : 'Student'),
-                ),
+                displayName: displayName,
                 radius: 26,
                 showEditBadge: true,
                 accentColor: user.isAdmin
@@ -379,14 +384,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            AccountProvider.safeDisplayName(
-                              user.name,
-                              email: user.email,
-                              officialEmail: user.officialEmail,
-                              fallback: user.isAdmin
-                                  ? 'Administrator'
-                                  : (user.isTeacher ? 'Faculty Member' : 'Student'),
-                            ),
+                            displayName,
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
@@ -400,7 +398,12 @@ class ProfileSettingsScreen extends StatelessWidget {
                           VerifiedFacultyBadge(showLabel: false, institution: user.institution),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
+                    UserRoleBadge(
+                      role: user.activeRole,
+                      authorizedRoles: user.authorizedRoles,
+                    ),
+                    const SizedBox(height: 4),
 
                     // Verified Gmail Badge
                     Row(
@@ -417,31 +420,6 @@ class ProfileSettingsScreen extends StatelessWidget {
                       ],
                     ),
                   ],
-                ),
-              ),
-
-              // Role Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: user.isAdmin
-                      ? AppColors.accentAmber.withOpacity(0.2)
-                      : user.isTeacher
-                          ? AppColors.accentCyan.withOpacity(0.2)
-                          : AppColors.primaryLight.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  user.activeRole.name.toUpperCase(),
-                  style: TextStyle(
-                    color: user.isAdmin
-                        ? AppColors.accentAmber
-                        : user.isTeacher
-                            ? AppColors.accentCyan
-                            : AppColors.primaryLight,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
                 ),
               ),
             ],

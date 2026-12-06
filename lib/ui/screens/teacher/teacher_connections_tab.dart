@@ -6,6 +6,7 @@ import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 
 class TeacherConnectionsTab extends StatelessWidget {
   const TeacherConnectionsTab({super.key});
@@ -92,22 +93,32 @@ class TeacherConnectionsTab extends StatelessWidget {
                                     ),
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                   ),
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      const UserRoleBadge(role: UserRole.student, fontSize: 9),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.accentAmber.withOpacity(0.2),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          context.tr('btn_pending'),
+                                          style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
                                   Text(
                                     'Student ID: ${req.studentId} • ${req.studentAcademicLevel}',
                                     style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
                                   ),
                                 ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppColors.accentAmber.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                context.tr('btn_pending'),
-                                style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -263,6 +274,9 @@ class TeacherConnectionsTab extends StatelessWidget {
                                 displayStudentName,
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                               ),
+                              const SizedBox(height: 3),
+                              const UserRoleBadge(role: UserRole.student, fontSize: 9),
+                              const SizedBox(height: 3),
                               Text(
                                 'ID: ${s.studentId}',
                                 style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.w600),

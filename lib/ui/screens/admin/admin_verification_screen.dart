@@ -11,6 +11,7 @@ import 'package:cse_pathfinder/providers/document_provider.dart';
 import 'package:cse_pathfinder/ui/screens/profile/profile_settings_screen.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 
 class AdminVerificationScreen extends StatefulWidget {
   const AdminVerificationScreen({super.key});
@@ -443,18 +444,12 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
   ) {
     final id = profile['id']?.toString() ?? '';
     final role = (profile['role']?.toString().toLowerCase() ?? 'student');
+    final parsedAccount = accountProvider.userFromProfileMap(profile);
+    final name = parsedAccount.name;
     final rawEmail = profile['email']?.toString().trim() ?? '';
     final officialEmail = profile['official_email']?.toString().trim() ?? '';
     final email = rawEmail.isNotEmpty ? rawEmail : officialEmail;
-    final name = AccountProvider.safeDisplayName(
-      profile['name']?.toString(),
-      email: email,
-      officialEmail: officialEmail,
-      fallback: role == 'admin'
-          ? 'Administrator'
-          : (role == 'teacher' ? 'Faculty Member' : 'Student'),
-    );
-    final avatarUrl = profile['avatar_url']?.toString();
+    final avatarUrl = parsedAccount.avatarUrl;
     final teacherId = profile['teacher_id']?.toString() ?? '';
     final studentId = profile['student_id']?.toString() ?? '';
     final adminId = profile['admin_id']?.toString() ?? '';
@@ -499,23 +494,21 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          name,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: roleColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: roleColor.withOpacity(0.5)),
-                        ),
-                        child: Text(
-                          role.toUpperCase(),
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            UserRoleBadge(
+                              role: parsedAccount.activeRole,
+                              authorizedRoles: parsedAccount.authorizedRoles,
+                              fontSize: 9,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -759,9 +752,7 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                               u.name,
                               email: u.email,
                               officialEmail: u.officialEmail,
-                              fallback: u.isAdmin
-                                  ? 'Administrator'
-                                  : (u.isTeacher ? 'Faculty Member' : 'Student'),
+                              fallback: u.name.trim().isNotEmpty ? u.name.trim() : 'Unnamed User',
                             ),
                             radius: 18,
                             accentColor: u.isAdmin
@@ -770,33 +761,42 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    AccountProvider.safeDisplayName(
-                                      u.name,
-                                      email: u.email,
-                                      officialEmail: u.officialEmail,
-                                      fallback: u.isAdmin
-                                          ? 'Administrator'
-                                          : (u.isTeacher ? 'Faculty Member' : 'Student'),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        AccountProvider.safeDisplayName(
+                                          u.name,
+                                          email: u.email,
+                                          officialEmail: u.officialEmail,
+                                          fallback: u.name.trim().isNotEmpty ? u.name.trim() : 'Unnamed User',
+                                        ),
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                    if (isCurrentUser) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryLight.withOpacity(0.15),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(isBangla ? 'আপনি' : 'You', style: const TextStyle(fontSize: 10, color: AppColors.primaryLight, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                if (isCurrentUser) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryLight.withOpacity(0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(isBangla ? 'আপনি' : 'You', style: const TextStyle(fontSize: 10, color: AppColors.primaryLight, fontWeight: FontWeight.bold)),
-                                  ),
-                                ],
+                                const SizedBox(height: 3),
+                                UserRoleBadge(
+                                  role: u.activeRole,
+                                  authorizedRoles: u.authorizedRoles,
+                                  fontSize: 9,
+                                ),
                               ],
                             ),
                           ),

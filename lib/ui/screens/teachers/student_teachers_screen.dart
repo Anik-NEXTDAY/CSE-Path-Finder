@@ -6,6 +6,7 @@ import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/assignments/create_assignment_screen.dart';
 
@@ -211,11 +212,22 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                                             _searchedTeacher!.name,
                                             email: _searchedTeacher!.email,
                                             officialEmail: _searchedTeacher!.officialEmail,
-                                            fallback: 'Faculty Member',
+                                            fallback: _searchedTeacher!.name.trim().isNotEmpty
+                                                ? _searchedTeacher!.name.trim()
+                                                : 'Unnamed Teacher',
                                           ),
                                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                           overflow: TextOverflow.ellipsis,
                                         ),
+                                        const SizedBox(height: 3),
+                                        UserRoleBadge(
+                                          role: UserRole.teacher,
+                                          authorizedRoles: _searchedTeacher!.canAccessAdmin
+                                              ? const [UserRole.teacher, UserRole.admin]
+                                              : null,
+                                          fontSize: 9,
+                                        ),
+                                        const SizedBox(height: 3),
                                         Text(
                                           '${_searchedTeacher!.designation} • ${_searchedTeacher!.institution}',
                                           style: TextStyle(
@@ -453,8 +465,11 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                                       candidateName: c.teacherName,
                                     ),
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 3),
+                                  const UserRoleBadge(role: UserRole.teacher, fontSize: 9),
+                                  const SizedBox(height: 3),
                                   Text(
                                     '${c.teacherDesignation} • ${c.teacherInstitution}',
                                     style: TextStyle(

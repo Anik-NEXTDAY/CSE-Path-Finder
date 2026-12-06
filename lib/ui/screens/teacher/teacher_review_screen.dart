@@ -11,6 +11,7 @@ import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 
 class TeacherReviewScreen extends StatefulWidget {
   final String assignmentId;
@@ -185,6 +186,27 @@ class _TeacherReviewScreenState extends State<TeacherReviewScreen> {
                             ),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                           ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const UserRoleBadge(role: UserRole.student, fontSize: 9),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  assignment.status.name.toUpperCase(),
+                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
                           Text(
                             'Student ID: ${assignment.studentId} • ${assignment.studentAcademicLevel}',
                             style: TextStyle(
@@ -193,17 +215,6 @@ class _TeacherReviewScreenState extends State<TeacherReviewScreen> {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        assignment.status.name.toUpperCase(),
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
                       ),
                     ),
                     const SizedBox(width: 4),

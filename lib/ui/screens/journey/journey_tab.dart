@@ -15,6 +15,7 @@ import '../global_bd/gov_facility_detail_screen.dart';
 import '../profile/profile_settings_screen.dart';
 import '../../widgets/language_switcher_button.dart';
 import '../../widgets/user_avatar.dart';
+import '../../widgets/user_role_badge.dart';
 import 'personalized_roadmap_screen.dart';
 import 'portfolio_builder_screen.dart';
 import 'ai_mentor_screen.dart';
@@ -151,10 +152,19 @@ class JourneyTab extends StatelessWidget {
                             userAccount.name,
                             email: userAccount.email,
                             officialEmail: userAccount.officialEmail,
-                            fallback: 'Student',
+                            fallback: userAccount.name.trim().isNotEmpty
+                                ? userAccount.name.trim()
+                                : 'Unnamed User',
                           ),
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
+                        const SizedBox(height: 3),
+                        UserRoleBadge(
+                          role: userAccount.activeRole,
+                          authorizedRoles: userAccount.authorizedRoles,
+                          fontSize: 9,
+                        ),
+                        const SizedBox(height: 3),
                         Text(
                           'ID: ${userAccount.studentId} • ${userAccount.academicLevel} (Sem ${userAccount.semester})',
                           style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),

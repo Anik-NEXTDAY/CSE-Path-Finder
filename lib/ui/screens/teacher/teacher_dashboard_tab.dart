@@ -11,6 +11,7 @@ import 'package:cse_pathfinder/providers/app_state_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/app_logo.dart';
 import 'package:cse_pathfinder/ui/widgets/language_switcher_button.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/notifications_screen.dart';
 import 'package:cse_pathfinder/ui/screens/admin/admin_verification_screen.dart';
@@ -177,7 +178,9 @@ class TeacherDashboardTab extends StatelessWidget {
                           teacher.name,
                           email: teacher.email,
                           officialEmail: teacher.officialEmail,
-                          fallback: 'Faculty Member',
+                          fallback: teacher.name.trim().isNotEmpty
+                              ? teacher.name.trim()
+                              : 'Unnamed User',
                         ),
                         radius: 24,
                       ),
@@ -195,7 +198,9 @@ class TeacherDashboardTab extends StatelessWidget {
                                       teacher.name,
                                       email: teacher.email,
                                       officialEmail: teacher.officialEmail,
-                                      fallback: 'Faculty Member',
+                                      fallback: teacher.name.trim().isNotEmpty
+                                          ? teacher.name.trim()
+                                          : 'Unnamed User',
                                     ),
                                     style: const TextStyle(
                                       fontSize: 17,
@@ -227,7 +232,13 @@ class TeacherDashboardTab extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
+                            UserRoleBadge(
+                              role: teacher.activeRole,
+                              authorizedRoles: teacher.authorizedRoles,
+                              fontSize: 9,
+                            ),
+                            const SizedBox(height: 4),
                             Text(
                               '${teacher.designation} • ${teacher.institution}',
                               style: const TextStyle(fontSize: 12, color: Colors.white70),

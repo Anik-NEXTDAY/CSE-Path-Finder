@@ -6,6 +6,7 @@ import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_role_badge.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 
 /// Opens the unified modal profile viewer sheet showing Name, Role ID,
@@ -200,26 +201,19 @@ class _UserProfileViewerSheetState extends State<UserProfileViewerSheet> {
             ? UserRole.teacher
             : UserRole.student);
 
-    final roleFallback = role == UserRole.admin
-        ? 'Administrator'
-        : (role == UserRole.teacher ? 'Faculty Member' : 'Student');
     final displayName = AccountProvider.safeDisplayName(
       acc.name,
       email: acc.email,
       officialEmail: acc.officialEmail,
-      fallback: roleFallback,
+      fallback: acc.name.trim().isNotEmpty &&
+              !AccountProvider.looksLikeEmail(acc.name) &&
+              !AccountProvider.looksLikeRoleId(acc.name) &&
+              !AccountProvider.isPlaceholderRoleName(acc.name)
+          ? acc.name.trim()
+          : (isBangla ? 'নাম নির্ধারিত নয়' : 'Unnamed User'),
     );
 
-    final roleColor = role == UserRole.admin
-        ? AppColors.accentAmber
-        : (role == UserRole.teacher
-            ? AppColors.accentCyan
-            : AppColors.primaryLight);
-    final roleLabel = role == UserRole.admin
-        ? (isBangla ? 'অ্যাডমিনিস্ট্রেটর' : 'ADMIN')
-        : (role == UserRole.teacher
-            ? (isBangla ? 'শিক্ষক' : 'TEACHER')
-            : (isBangla ? 'শিক্ষার্থী' : 'STUDENT'));
+    final roleColor = UserRoleBadge.colorFor(role);
 
     final gmailAddress = acc.email.trim().isNotEmpty
         ? acc.email.trim()
@@ -309,26 +303,9 @@ class _UserProfileViewerSheetState extends State<UserProfileViewerSheet> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: roleColor.withOpacity(0.16),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: roleColor.withOpacity(0.45),
-                            ),
-                          ),
-                          child: Text(
-                            roleLabel,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: roleColor,
-                            ),
-                          ),
+                        UserRoleBadge(
+                          role: role,
+                          authorizedRoles: acc.authorizedRoles,
                         ),
                         if (acc.institution.isNotEmpty)
                           Text(

@@ -9,6 +9,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/language_switcher_button.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/user_profile_viewer_sheet.dart';
+import '../widgets/user_role_badge.dart';
 import '../widgets/verified_faculty_badge.dart';
 import 'splash_onboarding_screen.dart';
 import 'home/home_dashboard_tab.dart';
@@ -160,9 +161,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             currentUser.name,
             email: currentUser.email,
             officialEmail: currentUser.officialEmail,
-            fallback: isAdmin
-                ? 'Administrator'
-                : (isTeacher ? 'Faculty Member' : 'Student'),
+            fallback: (!AccountProvider.looksLikeEmail(currentUser.name) &&
+                    !AccountProvider.looksLikeRoleId(currentUser.name) &&
+                    !AccountProvider.isPlaceholderRoleName(currentUser.name) &&
+                    currentUser.name.trim().isNotEmpty)
+                ? currentUser.name.trim()
+                : (context.isBangla ? 'নাম নির্ধারিত নয়' : 'Unnamed User'),
           );
 
     return Drawer(
@@ -231,12 +235,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         UserAvatar(
                           avatarUrl: currentUser.avatarUrl,
                           displayName: displayName,
-                          radius: 20,
+                          radius: 18,
                           accentColor: isAdmin
                               ? AppColors.accentAmber
                               : (isTeacher ? AppColors.accentCyan : AppColors.primaryLight),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Flexible(
@@ -258,46 +262,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             const Icon(Icons.chevron_right, size: 16, color: Colors.white54),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        if (isAdmin)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 2),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentAmber.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.accentAmber, width: 1.2),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            UserRoleBadge(
+                              role: currentUser.activeRole,
+                              fontSize: 9,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.shield_outlined, size: 12, color: AppColors.accentAmber),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    currentUser.adminId.isNotEmpty
-                                        ? 'Admin • ${currentUser.adminId}'
-                                        : 'Administrator',
-                                    style: const TextStyle(
-                                      color: AppColors.accentAmber,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.4,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                isAdmin
+                                    ? currentUser.adminId
+                                    : (isTeacher ? currentUser.teacherId : currentUser.studentId),
+                                style: const TextStyle(
+                                  color: AppColors.accentCyan,
+                                  fontSize: 10,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
                                 ),
-                              ],
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          )
-                        else
-                          Text(
-                            isTeacher
-                                ? (currentUser.teacherId.isNotEmpty ? currentUser.teacherId : 'Teacher')
-                                : (currentUser.studentId.isNotEmpty ? currentUser.studentId : 'Student'),
-                            style: const TextStyle(color: AppColors.accentCyan, fontSize: 11, fontWeight: FontWeight.bold),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
