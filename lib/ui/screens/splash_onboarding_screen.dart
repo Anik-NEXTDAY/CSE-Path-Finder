@@ -290,10 +290,10 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: otpCtrl,
-                    maxLength: 8,
+                    maxLength: 6,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: isBangla ? '৮-ডিজিটের ওটিপি' : '8-Digit OTP',
+                      labelText: isBangla ? '৬-ডিজিটের ওটিপি' : '6-Digit OTP',
                       counterText: '',
                       prefixIcon: const Icon(Icons.pin),
                       border: const OutlineInputBorder(),

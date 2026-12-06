@@ -13,7 +13,7 @@ void main() {
   });
 
   group('Requirement 1 & 2: Account Types, Gmail Auth & OTP Verification', () {
-    test('Student registration requires valid Gmail and generates 8-digit OTP', () async {
+    test('Student registration requires valid Gmail and generates 6-digit OTP', () async {
       final accountProvider = AccountProvider();
       await Future.delayed(const Duration(milliseconds: 50));
 
@@ -32,7 +32,7 @@ void main() {
       expect(student.studentId, startsWith('CSE-STU-'));
       expect(student.isEmailVerified, isFalse);
       expect(student.verificationOtp, isNotNull);
-      expect(student.verificationOtp!.length, 8);
+      expect(student.verificationOtp!.length, 6);
       expect(student.otpExpiresAt, isNotNull);
       expect(student.passwordHash, isNotNull);
       expect(student.department, 'Computer Science & Engineering');

@@ -38,7 +38,7 @@ class SupabaseAuthService {
 
   // ── OTP Auth ────────────────────────────────────────────────────────────
 
-  /// Triggers an 8-digit OTP email to [email].
+  /// Triggers a 6-digit OTP email to [email].
   static Future<void> sendOtp(String email,
       {bool shouldCreateUser = true}) async {
     if (!isInitialized) return;
@@ -48,7 +48,7 @@ class SupabaseAuthService {
     );
   }
 
-  /// Verifies the 8-digit [token] the user typed.
+  /// Verifies the 6-digit [token] the user typed.
   ///
   /// Returns the authenticated [AuthResponse] on success.
   /// Throws [AuthException] on failure (wrong code, expired, etc.).

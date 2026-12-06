@@ -23,8 +23,8 @@ class EmailVerificationScreen extends StatefulWidget {
 
 class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   final List<TextEditingController> _otpControllers =
-      List.generate(8, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(8, (_) => FocusNode());
+      List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   int _resendCooldown = 30;
   Timer? _cooldownTimer;
@@ -67,11 +67,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   void _verifyOtp() async {
     final isBangla = Provider.of<AppStateProvider>(context, listen: false).isBangla;
     final otp = _enteredOtp;
-    if (otp.length != 8) {
+    if (otp.length != 6) {
       setState(() {
         _errorMessage = isBangla
-            ? 'অনুগ্রহ করে সম্পূর্ণ ৮-ডিজিটের কোড লিখুন'
-            : 'Please enter the complete 8-digit verification code';
+            ? 'অনুগ্রহ করে সম্পূর্ণ ৬-ডিজিটের কোড লিখুন'
+            : 'Please enter the complete 6-digit verification code';
       });
       return;
     }
@@ -142,8 +142,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           SnackBar(
             content: Text(
               isBangla
-                  ? 'আপনার Gmail-এ একটি নতুন ৮-ডিজিটের ভেরিফিকেশন কোড পাঠানো হয়েছে।'
-                  : 'A new 8-digit verification code has been sent to your Gmail.',
+                  ? 'আপনার Gmail-এ একটি নতুন ৬-ডিজিটের ভেরিফিকেশন কোড পাঠানো হয়েছে।'
+                  : 'A new 6-digit verification code has been sent to your Gmail.',
             ),
             backgroundColor: AppColors.accentCyan,
           ),
@@ -199,8 +199,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               const SizedBox(height: 10),
               Text(
                 isBangla
-                    ? 'আমরা একটি ৮-ডিজিটের ওটিপি যাচাই কোড পাঠিয়েছি আপনার জিমেইল ঠিকানায়:'
-                    : 'We have sent an 8-digit OTP verification code to your Gmail address:',
+                    ? 'আমরা একটি ৬-ডিজিটের ওটিপি যাচাই কোড পাঠিয়েছি আপনার জিমেইল ঠিকানায়:'
+                    : 'We have sent a 6-digit OTP verification code to your Gmail address:',
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                 textAlign: TextAlign.center,
               ),
@@ -219,17 +219,17 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               ),
               const SizedBox(height: 32),
 
-              // OTP Input Boxes (8-digit responsive layout)
+              // OTP Input Boxes (6-digit responsive layout)
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final totalGaps = 7 * 6.0;
-                  final boxWidth = ((constraints.maxWidth - totalGaps) / 8).clamp(28.0, 42.0);
+                  final totalGaps = 5 * 8.0;
+                  final boxWidth = ((constraints.maxWidth - totalGaps) / 6).clamp(36.0, 48.0);
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(8, (index) {
+                    children: List.generate(6, (index) {
                       return SizedBox(
                         width: boxWidth,
-                        height: 52,
+                        height: 54,
                         child: TextFormField(
                           controller: _otpControllers[index],
                           focusNode: _focusNodes[index],
@@ -237,7 +237,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                           keyboardType: TextInputType.number,
                           maxLength: 1,
                           style: TextStyle(
-                            fontSize: boxWidth < 36 ? 16 : 19,
+                            fontSize: boxWidth < 40 ? 18 : 20,
                             fontWeight: FontWeight.bold,
                           ),
                           decoration: InputDecoration(
@@ -255,12 +255,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                             ),
                           ),
                           onChanged: (val) {
-                            if (val.isNotEmpty && index < 7) {
+                            if (val.isNotEmpty && index < 5) {
                               _focusNodes[index + 1].requestFocus();
                             } else if (val.isEmpty && index > 0) {
                               _focusNodes[index - 1].requestFocus();
                             }
-                            if (_enteredOtp.length == 8) {
+                            if (_enteredOtp.length == 6) {
                               _verifyOtp();
                             }
                           },

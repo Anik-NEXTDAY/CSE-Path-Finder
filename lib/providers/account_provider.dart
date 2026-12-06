@@ -154,7 +154,7 @@ class AccountProvider extends ChangeNotifier {
     }
 
     final newId = 'acc_${role.name}_${DateTime.now().millisecondsSinceEpoch}';
-    final generatedOtp = (10000000 + Random().nextInt(90000000)).toString();
+    final generatedOtp = (100000 + Random().nextInt(900000)).toString();
     final now = DateTime.now();
 
     final user = UserAccount(
@@ -644,7 +644,7 @@ class AccountProvider extends ChangeNotifier {
       }
     }
 
-    final newOtp = (10000000 + Random().nextInt(90000000)).toString();
+    final newOtp = (100000 + Random().nextInt(900000)).toString();
     user.verificationOtp = newOtp;
     user.otpSentAt = DateTime.now();
     user.otpExpiresAt = DateTime.now().add(const Duration(minutes: 10));
@@ -685,7 +685,7 @@ class AccountProvider extends ChangeNotifier {
     }
 
     final user = _allAccounts[userIdx];
-    final resetOtp = (10000000 + Random().nextInt(90000000)).toString();
+    final resetOtp = (100000 + Random().nextInt(900000)).toString();
     user.verificationOtp = resetOtp;
     user.otpSentAt = DateTime.now();
     user.otpExpiresAt = DateTime.now().add(const Duration(minutes: 15));
