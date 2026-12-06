@@ -214,16 +214,29 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => _showRejectDialog(context, app),
-                          style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent),
-                          child: Text(isBangla ? 'বাতিল করুন' : 'Reject'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.redAccent,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(isBangla ? 'বাতিল করুন' : 'Reject', maxLines: 1),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () => _showApproveConfirm(context, app),
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentCyan, foregroundColor: Colors.black87),
-                          child: Text(isBangla ? 'অনুমোদন করুন' : 'Approve'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.accentCyan,
+                            foregroundColor: Colors.black87,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(isBangla ? 'অনুমোদন করুন' : 'Approve', maxLines: 1),
+                          ),
                         ),
                       ),
                     ],
@@ -739,7 +752,13 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                   children: [
                     const Icon(Icons.verified, size: 12, color: Colors.greenAccent),
                     const SizedBox(width: 4),
-                    Text(u.email, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    Expanded(
+                      child: Text(
+                        u.email,
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1035,10 +1054,14 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          l.action,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.accentAmber),
+                        Expanded(
+                          child: Text(
+                            l.action,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.accentAmber),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           '${l.timestamp.hour.toString().padLeft(2, '0')}:${l.timestamp.minute.toString().padLeft(2, '0')} • ${l.timestamp.day}/${l.timestamp.month}',
                           style: TextStyle(fontSize: 10, color: Theme.of(context).textTheme.bodySmall?.color),

@@ -86,10 +86,16 @@ class _SkillGapAnalyzerScreenState extends State<SkillGapAnalyzerScreen> {
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               value: _selectedRole,
+              isExpanded: true,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.track_changes_outlined),
               ),
-              items: _targetRoles.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+              items: _targetRoles
+                  .map((r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(r, overflow: TextOverflow.ellipsis, maxLines: 1),
+                      ))
+                  .toList(),
               onChanged: (val) {
                 if (val != null) {
                   setState(() {
@@ -123,15 +129,19 @@ class _SkillGapAnalyzerScreenState extends State<SkillGapAnalyzerScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Readiness Assessment',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                      const Expanded(
+                        child: Text(
+                          'Readiness Assessment',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         '$readinessPercentage% Alignment',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                          fontSize: 16,
                           color: readinessPercentage > 60
                               ? AppColors.accentEmerald
                               : readinessPercentage > 30

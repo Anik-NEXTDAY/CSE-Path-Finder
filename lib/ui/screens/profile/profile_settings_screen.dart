@@ -198,12 +198,13 @@ class ProfileSettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
 
             // Documents Quick Access
-            Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
+            Material(
+              color: Theme.of(context).cardColor,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 leading: const Icon(Icons.folder_shared_outlined, color: AppColors.accentCyan),
                 title: Text(isBangla ? 'একাডেমিক ডকুমেন্টস ও ফাইল' : 'Academic Documents & Files'),
@@ -222,12 +223,13 @@ class ProfileSettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
 
             // Language Switcher Tile
-            Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
+            Material(
+              color: Theme.of(context).cardColor,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 leading: const Icon(Icons.language, color: AppColors.primaryLight),
                 title: Text(context.tr('language')),
@@ -248,12 +250,13 @@ class ProfileSettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
 
             // Theme Switcher Tile
-            Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
+            Material(
+              color: Theme.of(context).cardColor,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
+              clipBehavior: Clip.antiAlias,
               child: SwitchListTile(
                 secondary: Icon(
                   appState.isDarkMode ? Icons.dark_mode : Icons.light_mode,
@@ -268,12 +271,13 @@ class ProfileSettingsScreen extends StatelessWidget {
 
             // Admin Portal Access Tile (Only for Admins or Teachers with Admin privilege)
             if (user.canAccessAdmin) ...[
-              Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
+              Material(
+                color: Theme.of(context).cardColor,
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.accentAmber.withOpacity(0.3)),
+                  side: BorderSide(color: AppColors.accentAmber.withOpacity(0.3)),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   leading: const Icon(Icons.admin_panel_settings, color: AppColors.accentAmber),
                   title: Text(isBangla ? 'অ্যাডমিনিস্ট্রেটর পোর্টাল' : 'Administrator Control Panel'),
@@ -295,12 +299,13 @@ class ProfileSettingsScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             // Logout Option (Requirement 3)
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.06),
+            Material(
+              color: Colors.red.withOpacity(0.06),
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
+                side: BorderSide(color: Colors.redAccent.withOpacity(0.3)),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 leading: const Icon(Icons.logout, color: Colors.redAccent),
                 title: Text(
@@ -537,11 +542,15 @@ class ProfileSettingsScreen extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.sync_alt, size: 18),
-                label: Text(
-                  user.isTeacher
-                      ? (isBangla ? 'অ্যাডমিনিস্ট্রেটর মোডে স্যুইচ করুন' : 'Switch to Administrator Mode')
-                      : (isBangla ? 'শিক্ষক মোডে স্যুইচ করুন' : 'Switch to Teacher Mode'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    user.isTeacher
+                        ? (isBangla ? 'অ্যাডমিনিস্ট্রেটর মোডে স্যুইচ করুন' : 'Switch to Administrator Mode')
+                        : (isBangla ? 'শিক্ষক মোডে স্যুইচ করুন' : 'Switch to Teacher Mode'),
+                    maxLines: 1,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: user.isTeacher ? AppColors.accentAmber : AppColors.accentCyan,
@@ -588,13 +597,16 @@ class ProfileSettingsScreen extends StatelessWidget {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text(
-                user.isStudent
-                    ? (isBangla ? 'অ্যাকাডেমিক প্রোফাইল' : 'Academic Profile')
-                    : user.isTeacher
-                        ? (isBangla ? 'পেশাদার প্রোফাইল' : 'Professional Profile')
-                        : (isBangla ? 'প্রশাসনিক প্রোফাইল' : 'Administrative Profile'),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              Expanded(
+                child: Text(
+                  user.isStudent
+                      ? (isBangla ? 'অ্যাকাডেমিক প্রোফাইল' : 'Academic Profile')
+                      : user.isTeacher
+                          ? (isBangla ? 'পেশাদার প্রোফাইল' : 'Professional Profile')
+                          : (isBangla ? 'প্রশাসনিক প্রোফাইল' : 'Administrative Profile'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

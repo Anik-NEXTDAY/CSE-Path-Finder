@@ -163,13 +163,15 @@ class FieldDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Icon(Icons.functions, size: 16, color: AppColors.accentAmber),
                       SizedBox(width: 6),
-                      Text(
-                        'Mathematics Expectation:',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.accentAmber),
+                      Expanded(
+                        child: Text(
+                          'Mathematics Expectation:',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.accentAmber),
+                        ),
                       ),
                     ],
                   ),

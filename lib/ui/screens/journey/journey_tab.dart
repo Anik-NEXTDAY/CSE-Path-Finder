@@ -45,15 +45,21 @@ class JourneyTab extends StatelessWidget {
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 value: semester,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Current Semester'),
-                items: List.generate(8, (i) => i + 1).map((s) => DropdownMenuItem(value: s, child: Text('Semester $s'))).toList(),
+                items: List.generate(8, (i) => i + 1)
+                    .map((s) => DropdownMenuItem(value: s, child: Text('Semester $s', overflow: TextOverflow.ellipsis)))
+                    .toList(),
                 onChanged: (val) => semester = val ?? 1,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 value: hours,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Weekly Study Hours'),
-                items: [10, 15, 18, 20, 25, 30].map((h) => DropdownMenuItem(value: h, child: Text('$h hours / week'))).toList(),
+                items: [10, 15, 18, 20, 25, 30]
+                    .map((h) => DropdownMenuItem(value: h, child: Text('$h hours / week', overflow: TextOverflow.ellipsis)))
+                    .toList(),
                 onChanged: (val) => hours = val ?? 15,
               ),
             ],
@@ -179,10 +185,14 @@ class JourneyTab extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Active Learning Roadmap',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                      const Expanded(
+                        child: Text(
+                          'Active Learning Roadmap',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(

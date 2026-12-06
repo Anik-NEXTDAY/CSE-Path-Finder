@@ -56,21 +56,25 @@ class JobRoleDetailScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          role.category,
-                          style: const TextStyle(
-                            color: AppColors.primaryLight,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            role.category,
+                            style: const TextStyle(
+                              color: AppColors.primaryLight,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
@@ -204,10 +208,16 @@ class JobRoleDetailScreen extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2.0),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.verified_outlined, size: 16, color: AppColors.accentAmber),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(Icons.verified_outlined, size: 16, color: AppColors.accentAmber),
+                      ),
                       const SizedBox(width: 8),
-                      Text(cert, style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13)),
+                      Expanded(
+                        child: Text(cert, style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13)),
+                      ),
                     ],
                   ),
                 );

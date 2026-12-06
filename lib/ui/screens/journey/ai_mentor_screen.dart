@@ -62,11 +62,16 @@ class _AIMentorScreenState extends State<AIMentorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.smart_toy_outlined, color: AppColors.primaryLight, size: 22),
             SizedBox(width: 8),
-            Text('AI Pathfinder Mentor'),
+            Expanded(
+              child: Text(
+                'AI Pathfinder Mentor',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),

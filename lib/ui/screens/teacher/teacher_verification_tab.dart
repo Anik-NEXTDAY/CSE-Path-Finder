@@ -118,9 +118,11 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
                     children: [
                       Icon(Icons.shield_outlined, color: AppColors.accentCyan, size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        'Faculty Verification Standards',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      Expanded(
+                        child: Text(
+                          'Faculty Verification Standards',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
                       ),
                     ],
                   ),

@@ -45,14 +45,16 @@ class LanguageSwitcherButton extends StatelessWidget {
                   color: AppColors.primaryLight,
                 ),
               ),
-              const SizedBox(width: 2),
-              Text(
-                isBangla ? ' (Bangla)' : ' (Eng)',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
+              if (!compact) ...[
+                const SizedBox(width: 2),
+                Text(
+                  isBangla ? ' (Bangla)' : ' (Eng)',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

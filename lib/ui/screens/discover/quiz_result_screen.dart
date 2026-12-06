@@ -54,16 +54,18 @@ class QuizResultScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Icon(Icons.auto_awesome, color: AppColors.accentAmber, size: 22),
                       SizedBox(width: 8),
-                      Text(
-                        'Your Top 5 Career Directions',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      Expanded(
+                        child: Text(
+                          'Your Top 5 Career Directions',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ],
@@ -235,7 +237,10 @@ class QuizResultScreen extends StatelessWidget {
                             );
                           },
                           icon: const Icon(Icons.track_changes, size: 16),
-                          label: const Text('Set as My Active Career Track'),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Set as My Active Career Track', maxLines: 1),
+                          ),
                         ),
                       ),
                     ],
@@ -253,7 +258,10 @@ class QuizResultScreen extends StatelessWidget {
                   Navigator.of(context).pop();
                 },
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retake Career Assessment'),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Retake Career Assessment', maxLines: 1),
+                ),
               ),
             ),
 

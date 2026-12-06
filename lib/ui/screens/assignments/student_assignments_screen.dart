@@ -452,6 +452,7 @@ class _StudentAssignmentsScreenState extends State<StudentAssignmentsScreen>
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(
                 value: targetSem,
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: isBangla ? 'নতুন সেমিস্টার' : 'Target Semester',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -459,7 +460,10 @@ class _StudentAssignmentsScreenState extends State<StudentAssignmentsScreen>
                 items: List.generate(8, (i) => i + 1).map((s) {
                   return DropdownMenuItem(
                     value: s,
-                    child: Text(isBangla ? '$sম সেমিস্টার' : 'Semester $s'),
+                    child: Text(
+                      isBangla ? '$sম সেমিস্টার' : 'Semester $s',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {

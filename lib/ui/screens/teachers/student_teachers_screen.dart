@@ -27,17 +27,19 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
     super.dispose();
   }
 
-  void _searchTeacher() {
+  void _searchTeacher() async {
     final query = _idSearchController.text.trim();
     if (query.isEmpty) return;
 
     final accountProvider = Provider.of<AccountProvider>(context, listen: false);
-    final teacher = accountProvider.findTeacherById(query);
+    final teacher = await accountProvider.findTeacherByIdAsync(query);
 
-    setState(() {
-      _searchedTeacher = teacher;
-      _hasSearched = true;
-    });
+    if (mounted) {
+      setState(() {
+        _searchedTeacher = teacher;
+        _hasSearched = true;
+      });
+    }
   }
 
   void _sendRequest() async {
@@ -259,7 +261,10 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                               width: double.infinity,
                               child: ElevatedButton.icon(
                                 icon: const Icon(Icons.person_add),
-                                label: Text(context.tr('send_connection_request')),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(context.tr('send_connection_request'), maxLines: 1),
+                                ),
                                 onPressed: _sendRequest,
                               ),
                             ),
@@ -391,7 +396,10 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                               ],
                             ),
                           ),
-                          VerifiedFacultyBadge(institution: c.teacherInstitution),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: VerifiedFacultyBadge(institution: c.teacherInstitution),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -406,20 +414,28 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          ElevatedButton.icon(
-                            icon: const Icon(Icons.send_outlined, size: 14),
-                            label: Text(context.isBangla ? 'অ্যাসাইনমেন্ট পাঠান' : 'Submit Assignment'),
-                            style: ElevatedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            ),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const CreateAssignmentScreen(),
+                          Flexible(
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.send_outlined, size: 14),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  context.isBangla ? 'অ্যাসাইনমেন্ট পাঠান' : 'Submit Assignment',
+                                  maxLines: 1,
                                 ),
-                              );
-                            },
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              ),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const CreateAssignmentScreen(),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),

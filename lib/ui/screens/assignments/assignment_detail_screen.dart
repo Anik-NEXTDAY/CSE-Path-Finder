@@ -240,22 +240,28 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                       ],
                     ),
                   ),
-                  if (assignment.grade != null && assignment.grade!.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        assignment.grade!,
-                        style: const TextStyle(
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                  if (assignment.grade != null && assignment.grade!.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          assignment.grade!,
+                          style: const TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -277,12 +283,14 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                       children: [
                         Icon(Icons.replay, color: Colors.deepOrangeAccent, size: 20),
                         SizedBox(width: 8),
-                        Text(
-                          'Revision Requested by Faculty',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.deepOrangeAccent,
-                            fontSize: 13,
+                        Expanded(
+                          child: Text(
+                            'Revision Requested by Faculty',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.deepOrangeAccent,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],

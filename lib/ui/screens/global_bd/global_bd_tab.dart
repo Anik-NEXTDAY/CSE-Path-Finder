@@ -198,10 +198,14 @@ class _GlobalBdTabState extends State<GlobalBdTab> with SingleTickerProviderStat
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                '🎓 Undergrad Final Year Eligible Only',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              const Expanded(
+                child: Text(
+                  '🎓 Undergrad Final Year Eligible Only',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+              const SizedBox(width: 8),
               Switch(
                 value: _onlyUndergradEligible,
                 activeColor: AppColors.primaryLight,
@@ -238,21 +242,25 @@ class _GlobalBdTabState extends State<GlobalBdTab> with SingleTickerProviderStat
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppColors.accentAmber.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                item.degreeLevel,
-                                style: const TextStyle(
-                                  color: AppColors.accentAmber,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 10,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.accentAmber.withOpacity(0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  item.degreeLevel,
+                                  style: const TextStyle(
+                                    color: AppColors.accentAmber,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(

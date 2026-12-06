@@ -161,12 +161,15 @@ class _SkillDependencyScreenState extends State<SkillDependencyScreen> {
                                   color: isSelected ? AppColors.primaryLight : AppColors.darkTextSecondary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  node.name,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                    color: isSelected ? AppColors.primaryLight : null,
+                                Flexible(
+                                  child: Text(
+                                    node.name,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                      color: isSelected ? AppColors.primaryLight : null,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],

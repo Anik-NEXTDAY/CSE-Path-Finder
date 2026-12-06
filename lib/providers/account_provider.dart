@@ -41,9 +41,11 @@ class AccountProvider extends ChangeNotifier {
       SupabaseAuthService.authStateChanges.listen((data) {
         if (data.session != null) {
           syncRoleFromSupabase();
+          syncConnectionsFromSupabase();
         } else {
           _currentUser = null;
           _allAccounts = [];
+          _connections = [];
           _isLoggedIn = false;
           if (data.event == AuthChangeEvent.signedOut) {
             StorageService.clearAccountCache();
@@ -68,12 +70,14 @@ class AccountProvider extends ChangeNotifier {
         // No active Supabase session -> strictly unauthenticated, no demo fallback
         _currentUser = null;
         _allAccounts = [];
+        _connections = [];
         _isLoggedIn = false;
         await StorageService.saveActiveAccount(null);
       } else {
         _allAccounts = await StorageService.loadUserAccounts();
         _currentUser = await StorageService.loadActiveAccount();
         await syncRoleFromSupabase();
+        await syncConnectionsFromSupabase();
       }
     } else {
       _allAccounts = await StorageService.loadUserAccounts();
@@ -1084,15 +1088,130 @@ class AccountProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Teacher Lookup by ID
+  // Teacher Lookup by ID (local cache)
   UserAccount? findTeacherById(String teacherId) {
     final cleanId = teacherId.trim().toUpperCase();
     try {
       return _allAccounts.firstWhere(
-        (a) => a.isTeacher && a.teacherId.toUpperCase() == cleanId,
+        (a) => (a.isTeacher || a.canAccessTeacher) && a.teacherId.toUpperCase() == cleanId,
       );
     } catch (_) {
       return null;
+    }
+  }
+
+  // Teacher Lookup by ID (checks local cache, then live Supabase `profiles`)
+  Future<UserAccount?> findTeacherByIdAsync(String teacherId) async {
+    final cleanId = teacherId.trim().toUpperCase();
+    final local = findTeacherById(cleanId);
+    if (local != null) return local;
+    if (!SupabaseAuthService.isInitialized) return null;
+
+    try {
+      final row = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .ilike('teacher_id', cleanId)
+          .maybeSingle();
+      if (row == null) return null;
+
+      final roleStr = row['role']?.toString().toLowerCase() ?? 'teacher';
+      final parsedRole = UserRole.values.firstWhere(
+        (r) => r.name == roleStr,
+        orElse: () => UserRole.teacher,
+      );
+      final isVerified = row['is_verified'] == true ||
+          row['verification_status']?.toString().toLowerCase() == 'verified';
+      final teacher = UserAccount(
+        id: row['id']?.toString() ?? '',
+        role: parsedRole,
+        authorizedRoles: parsedRole == UserRole.admin
+            ? [UserRole.admin, UserRole.teacher]
+            : [UserRole.teacher],
+        activeRole: UserRole.teacher,
+        name: row['name']?.toString() ?? 'Faculty Member',
+        email: (row['official_email']?.toString().trim().isNotEmpty ?? false)
+            ? row['official_email'].toString().trim()
+            : (row['email']?.toString().trim() ?? ''),
+        studentId: row['student_id']?.toString() ?? '',
+        teacherId: row['teacher_id']?.toString() ?? cleanId,
+        designation: row['designation']?.toString() ?? 'Faculty Member',
+        institution: row['institution']?.toString() ?? 'Department of CSE',
+        officialEmail: row['official_email']?.toString() ?? '',
+        expertise: row['expertise'] is List
+            ? List<String>.from(row['expertise'])
+            : ['Computer Science'],
+        bio: row['bio']?.toString() ?? '',
+        verificationStatus: isVerified
+            ? VerificationStatus.verified
+            : VerificationStatus.notVerified,
+      );
+
+      final idx = _allAccounts.indexWhere((a) => a.id == teacher.id);
+      if (idx == -1) {
+        _allAccounts.add(teacher);
+      } else {
+        _allAccounts[idx] = teacher;
+      }
+      await StorageService.saveUserAccounts(_allAccounts);
+      notifyListeners();
+      return teacher;
+    } catch (e) {
+      debugPrint('findTeacherByIdAsync error: $e');
+      return null;
+    }
+  }
+
+  /// Syncs teacher-student connections from Supabase `public.teacher_connections`.
+  Future<void> syncConnectionsFromSupabase() async {
+    if (!SupabaseAuthService.isInitialized) return;
+    final supaUser = Supabase.instance.client.auth.currentUser;
+    if (supaUser == null) return;
+
+    try {
+      final rows = await Supabase.instance.client
+          .from('teacher_connections')
+          .select()
+          .order('created_at', ascending: false);
+
+      final synced = <TeacherConnection>[];
+      for (final r in List<Map<String, dynamic>>.from(rows)) {
+        final rawStatus = (r['status']?.toString().toLowerCase() ?? 'pending');
+        final status = rawStatus == 'connected' || rawStatus == 'accepted'
+            ? ConnectionStatus.accepted
+            : rawStatus == 'rejected'
+                ? ConnectionStatus.rejected
+                : ConnectionStatus.pending;
+
+        synced.add(
+          TeacherConnection(
+            id: r['id']?.toString() ?? '',
+            studentId: r['student_id']?.toString() ?? '',
+            studentName: r['student_name']?.toString() ?? '',
+            studentEmail: '',
+            studentAcademicLevel: '',
+            teacherId: r['teacher_id']?.toString() ?? '',
+            teacherName: r['teacher_name']?.toString() ?? '',
+            teacherDesignation: 'Faculty Member',
+            teacherInstitution: 'Department of CSE',
+            teacherIsVerified: false,
+            status: status,
+            introNote: r['intro_note']?.toString() ?? '',
+            createdAt: r['created_at'] != null
+                ? DateTime.tryParse(r['created_at'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            respondedAt: r['responded_at'] != null
+                ? DateTime.tryParse(r['responded_at'].toString())
+                : null,
+          ),
+        );
+      }
+
+      _connections = synced;
+      await StorageService.saveTeacherConnections(_connections);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('syncConnectionsFromSupabase error: $e');
     }
   }
 
@@ -1101,7 +1220,7 @@ class AccountProvider extends ChangeNotifier {
     required String teacherId,
     String introNote = '',
   }) async {
-    final teacher = findTeacherById(teacherId);
+    final teacher = await findTeacherByIdAsync(teacherId);
     if (teacher == null) return false;
 
     // Check if already requested or connected
@@ -1132,6 +1251,28 @@ class AccountProvider extends ChangeNotifier {
     _connections.add(newConn);
     await StorageService.saveTeacherConnections(_connections);
 
+    if (SupabaseAuthService.isInitialized) {
+      final supaUser = Supabase.instance.client.auth.currentUser;
+      if (supaUser != null) {
+        try {
+          await Supabase.instance.client.from('teacher_connections').upsert({
+            'id': newConn.id,
+            'student_user_id': supaUser.id,
+            'teacher_user_id': teacher.id.contains('-') ? teacher.id : null,
+            'student_id': newConn.studentId,
+            'student_name': newConn.studentName,
+            'teacher_id': newConn.teacherId,
+            'teacher_name': newConn.teacherName,
+            'status': 'pending',
+            'intro_note': newConn.introNote,
+            'created_at': newConn.createdAt.toIso8601String(),
+          });
+        } catch (e) {
+          debugPrint('Supabase insert teacher_connections error: $e');
+        }
+      }
+    }
+
     // Notify Teacher
     await addNotification(
       recipientId: teacher.teacherId,
@@ -1157,6 +1298,21 @@ class AccountProvider extends ChangeNotifier {
     conn.respondedAt = DateTime.now();
 
     await StorageService.saveTeacherConnections(_connections);
+
+    if (SupabaseAuthService.isInitialized &&
+        Supabase.instance.client.auth.currentUser != null) {
+      try {
+        await Supabase.instance.client
+            .from('teacher_connections')
+            .update({
+              'status': accept ? 'connected' : 'rejected',
+              'responded_at': conn.respondedAt?.toIso8601String(),
+            })
+            .eq('id', connectionId);
+      } catch (e) {
+        debugPrint('Supabase update teacher_connections error: $e');
+      }
+    }
 
     // Notify Student
     await addNotification(

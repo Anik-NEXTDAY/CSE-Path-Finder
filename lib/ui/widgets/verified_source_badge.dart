@@ -28,12 +28,16 @@ class VerifiedSourceBadge extends StatelessWidget {
         children: [
           const Icon(Icons.verified_outlined, size: 14, color: AppColors.accentEmerald),
           const SizedBox(width: 6),
-          Text(
-            label ?? 'Verified Official Source ($verificationDate)',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.accentEmerald,
+          Flexible(
+            child: Text(
+              label ?? 'Verified Official Source ($verificationDate)',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.accentEmerald,
+              ),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
             ),
           ),
           if (sourceUrl.isNotEmpty) ...[

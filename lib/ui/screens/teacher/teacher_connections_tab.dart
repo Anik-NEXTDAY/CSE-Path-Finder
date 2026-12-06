@@ -29,9 +29,12 @@ class TeacherConnectionsTab extends StatelessWidget {
                 children: [
                   const Icon(Icons.person_add, color: AppColors.accentAmber, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    '${context.tr('tab_pending')} (${pendingRequests.length})',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      '${context.tr('tab_pending')} (${pendingRequests.length})',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
@@ -99,8 +102,14 @@ class TeacherConnectionsTab extends StatelessWidget {
                                 connectionId: req.id,
                                 accept: false,
                               ),
-                              style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
-                              child: Text(context.tr('btn_reject')),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.error,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(context.tr('btn_reject'), maxLines: 1),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -110,7 +119,13 @@ class TeacherConnectionsTab extends StatelessWidget {
                                 connectionId: req.id,
                                 accept: true,
                               ),
-                              child: Text(context.tr('btn_accept')),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(context.tr('btn_accept'), maxLines: 1),
+                              ),
                             ),
                           ),
                         ],
@@ -127,9 +142,12 @@ class TeacherConnectionsTab extends StatelessWidget {
               children: [
                 const Icon(Icons.people, color: AppColors.accentCyan, size: 20),
                 const SizedBox(width: 8),
-                Text(
-                  '${context.isBangla ? 'সংযুক্ত শিক্ষার্থী তালিকা' : 'Mentored Student Directory'} (${connectedStudents.length})',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    '${context.isBangla ? 'সংযুক্ত শিক্ষার্থী তালিকা' : 'Mentored Student Directory'} (${connectedStudents.length})',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

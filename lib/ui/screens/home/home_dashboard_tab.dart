@@ -44,35 +44,28 @@ class HomeDashboardTab extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 8,
         title: Row(
           children: [
-            const AppLogo(size: 28),
-            const SizedBox(width: 10),
+            const AppLogo(size: 26),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        AppConstants.appName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          '• ${AppConstants.appFullName}',
-                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, color: AppColors.primaryLight),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    AppConstants.appName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     '${userAccount.academicLevel} • Sem ${userAccount.semester}',
                     style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -85,7 +78,10 @@ class HomeDashboardTab extends StatelessWidget {
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.notifications_outlined, size: 22),
+                icon: const Icon(Icons.notifications_outlined, size: 20),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
                 tooltip: context.tr('notifications'),
                 onPressed: () {
                   Navigator.of(context).push(
@@ -95,10 +91,10 @@ class HomeDashboardTab extends StatelessWidget {
               ),
               if (accountProvider.unreadNotificationCount > 0)
                 Positioned(
-                  top: 8,
-                  right: 8,
+                  top: 4,
+                  right: 4,
                   child: Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(3),
                     decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
                     child: Text(
                       '${accountProvider.unreadNotificationCount}',
@@ -111,13 +107,19 @@ class HomeDashboardTab extends StatelessWidget {
           IconButton(
             icon: Icon(
               appState.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              size: 20,
+              size: 19,
             ),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
             tooltip: 'Toggle Theme',
             onPressed: () => appState.toggleTheme(),
           ),
           IconButton(
-            icon: const Icon(Icons.person_outline, size: 22),
+            icon: const Icon(Icons.person_outline, size: 20),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
             tooltip: 'Profile & Settings',
             onPressed: () {
               Navigator.of(context).push(
@@ -125,6 +127,7 @@ class HomeDashboardTab extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SingleChildScrollView(
@@ -208,30 +211,34 @@ class HomeDashboardTab extends StatelessWidget {
                         child: Text(
                           'Welcome back, ${userAccount.name.isNotEmpty ? userAccount.name : (userProfile.name.isNotEmpty ? userProfile.name : 'Student')}',
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          userAccount.id.isNotEmpty
-                              ? userAccount.targetCareerRole
-                              : userProfile.targetCareerRole,
-                          style: const TextStyle(
-                            color: AppColors.primaryLight,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          overflow: TextOverflow.ellipsis,
+                          child: Text(
+                            userAccount.id.isNotEmpty
+                                ? userAccount.targetCareerRole
+                                : userProfile.targetCareerRole,
+                            style: const TextStyle(
+                              color: AppColors.primaryLight,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
@@ -251,16 +258,28 @@ class HomeDashboardTab extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => appState.setTabIndex(2), // Discover tab
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          ),
                           icon: const Icon(Icons.psychology_outlined, size: 16),
-                          label: const Text('Take Career Quiz'),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Take Career Quiz', maxLines: 1),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () => appState.setTabIndex(4), // Journey tab
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          ),
                           icon: const Icon(Icons.route_outlined, size: 16),
-                          label: const Text('My Roadmap'),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('My Roadmap', maxLines: 1),
+                          ),
                         ),
                       ),
                     ],

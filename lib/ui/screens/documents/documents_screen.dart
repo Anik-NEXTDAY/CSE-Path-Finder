@@ -777,14 +777,20 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
                         const SizedBox(height: 4),
                         DropdownButtonFormField<int>(
                           value: _selectedSemester,
+                          isExpanded: true,
                           decoration: InputDecoration(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           ),
                           items: List.generate(8, (i) => i + 1).map((s) {
                             return DropdownMenuItem(
                               value: s,
-                              child: Text('Sem $s', style: const TextStyle(fontSize: 13)),
+                              child: Text(
+                                'Sem $s',
+                                style: const TextStyle(fontSize: 12),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -809,9 +815,11 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
                         const SizedBox(height: 4),
                         DropdownButtonFormField<String>(
                           value: _selectedRecipientId,
+                          isExpanded: true,
                           hint: Text(
                             isBangla ? 'প্রাপক বাছুন' : 'Select Recipient',
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
                           ),
                           decoration: InputDecoration(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -824,6 +832,8 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
                                 child: Text(
                                   isBangla ? 'সকল শিক্ষার্থী (ব্রডকাস্ট)' : 'All Students (Broadcast)',
                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
                                 ),
                               ),
                             if (isStudent)

@@ -408,27 +408,33 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const AppLogo(size: 32),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppConstants.appName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.2,
-                            ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const AppLogo(size: 32),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppConstants.appName,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: -0.2,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                AppConstants.appFullName,
+                                style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                          Text(
-                            AppConstants.appFullName,
-                            style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                   Row(
                     children: [
@@ -485,41 +491,48 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                   ),
 
                   // Next / Launch Button
-                  ElevatedButton(
-                    onPressed: _isSendingOtp
-                        ? null
-                        : () {
-                            if (_currentPage < 3) {
-                              _pageController.nextPage(
-                                duration: const Duration(milliseconds: 400),
-                                curve: Curves.easeInOut,
-                              );
-                            } else {
-                              if (_isLoginMode) {
-                                _handleLogin();
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: ElevatedButton(
+                      onPressed: _isSendingOtp
+                          ? null
+                          : () {
+                              if (_currentPage < 3) {
+                                _pageController.nextPage(
+                                  duration: const Duration(milliseconds: 400),
+                                  curve: Curves.easeInOut,
+                                );
                               } else {
-                                _finishOnboarding();
+                                if (_isLoginMode) {
+                                  _handleLogin();
+                                } else {
+                                  _finishOnboarding();
+                                }
                               }
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      backgroundColor: AppColors.primaryLight,
+                            },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        backgroundColor: AppColors.primaryLight,
+                      ),
+                      child: _isSendingOtp
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _currentPage == 3
+                                    ? (_isLoginMode
+                                        ? (isBangla ? 'ওটিপি পাঠান ও লগইন' : 'Send OTP & Sign In')
+                                        : (isBangla ? 'ওটিপি পাঠান ও নিবন্ধন' : 'Send OTP & Register'))
+                                    : context.tr('btn_continue'),
+                                maxLines: 1,
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
                     ),
-                    child: _isSendingOtp
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : Text(
-                            _currentPage == 3
-                                ? (_isLoginMode
-                                    ? (isBangla ? 'ওটিপি পাঠান ও লগইন' : 'Send OTP & Sign In')
-                                    : (isBangla ? 'ওটিপি পাঠান ও নিবন্ধন' : 'Send OTP & Register'))
-                                : context.tr('btn_continue'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
                   ),
                 ],
               ),
@@ -586,9 +599,13 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               Expanded(
                 child: ChoiceChip(
                   label: Center(
-                    child: Text(
-                      isBangla ? 'নতুন অ্যাকাউন্ট খুলুন' : 'Create Account',
-                      style: TextStyle(fontWeight: !_isLoginMode ? FontWeight.bold : FontWeight.normal),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isBangla ? 'নতুন অ্যাকাউন্ট খুলুন' : 'Create Account',
+                        maxLines: 1,
+                        style: TextStyle(fontWeight: !_isLoginMode ? FontWeight.bold : FontWeight.normal),
+                      ),
                     ),
                   ),
                   selected: !_isLoginMode,
@@ -600,9 +617,13 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               Expanded(
                 child: ChoiceChip(
                   label: Center(
-                    child: Text(
-                      isBangla ? 'লগইন করুন' : 'Sign In',
-                      style: TextStyle(fontWeight: _isLoginMode ? FontWeight.bold : FontWeight.normal),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isBangla ? 'লগইন করুন' : 'Sign In',
+                        maxLines: 1,
+                        style: TextStyle(fontWeight: _isLoginMode ? FontWeight.bold : FontWeight.normal),
+                      ),
                     ),
                   ),
                   selected: _isLoginMode,
@@ -744,10 +765,13 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               Row(
                 children: [
                   Expanded(
+                    flex: 3,
                     child: DropdownButtonFormField<String>(
                       value: _selectedLevel,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: context.isBangla ? 'একাডেমিক পর্যায়' : 'Academic Stage',
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                       ),
                       items: [
                         'High School / College',
@@ -755,19 +779,40 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                         'Undergrad Year 2-3',
                         'Graduating Senior',
                         'Self-Learner / Career Switcher',
-                      ].map((lvl) => DropdownMenuItem(value: lvl, child: Text(lvl, style: const TextStyle(fontSize: 12)))).toList(),
+                      ]
+                          .map((lvl) => DropdownMenuItem(
+                                value: lvl,
+                                child: Text(
+                                  lvl,
+                                  style: const TextStyle(fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ))
+                          .toList(),
                       onChanged: (val) => setState(() => _selectedLevel = val ?? _selectedLevel),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
+                    flex: 2,
                     child: DropdownButtonFormField<int>(
                       value: _selectedSemester,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: context.isBangla ? 'সেমিস্টার' : 'Semester',
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                       ),
                       items: List.generate(8, (i) => i + 1)
-                          .map((sem) => DropdownMenuItem(value: sem, child: Text('Semester $sem', style: const TextStyle(fontSize: 12))))
+                          .map((sem) => DropdownMenuItem(
+                                value: sem,
+                                child: Text(
+                                  'Semester $sem',
+                                  style: const TextStyle(fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ))
                           .toList(),
                       onChanged: (val) => setState(() => _selectedSemester = val ?? _selectedSemester),
                     ),

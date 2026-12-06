@@ -48,8 +48,9 @@ class GovFacilityDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -196,7 +197,10 @@ class GovFacilityDetailScreen extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: () => UrlHelper.launchURL(context, facility.officialWebsite),
                 icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text('Open Official Bangladesh Government Portal'),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Open Official Bangladesh Government Portal', maxLines: 1),
+                ),
               ),
             ),
 

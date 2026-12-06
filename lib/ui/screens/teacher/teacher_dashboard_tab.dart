@@ -198,22 +198,25 @@ class TeacherDashboardTab extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                if (teacher.isVerifiedTeacher)
-                                  VerifiedFacultyBadge(institution: teacher.institution)
-                                else
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      teacher.verificationStatus == VerificationStatus.pending
-                                          ? context.tr('verif_pending')
-                                          : context.tr('verif_not_verified'),
-                                      style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
+                                Flexible(
+                                  child: teacher.isVerifiedTeacher
+                                      ? VerifiedFacultyBadge(institution: teacher.institution)
+                                      : Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.amber.withOpacity(0.2),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            teacher.verificationStatus == VerificationStatus.pending
+                                                ? context.tr('verif_pending')
+                                                : context.tr('verif_not_verified'),
+                                            style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold),
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 1,
+                                          ),
+                                        ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -252,18 +255,19 @@ class TeacherDashboardTab extends StatelessWidget {
                                 Row(
                                   children: [
                                     const Icon(Icons.shield_outlined, size: 15, color: AppColors.accentAmber),
-                                    const SizedBox(width: 6),
-                                    Flexible(
+                                    const SizedBox(width: 4),
+                                    Expanded(
                                       child: Text(
                                         teacher.teacherId.isNotEmpty
                                             ? 'Administrator • ${teacher.teacherId}'
                                             : 'Administrator',
                                         style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.accentAmber,
-                                          letterSpacing: 0.4,
+                                          letterSpacing: 0.2,
                                         ),
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -459,10 +463,15 @@ class TeacherDashboardTab extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              asn.studentName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            Expanded(
+                              child: Text(
+                                asn.studentName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(

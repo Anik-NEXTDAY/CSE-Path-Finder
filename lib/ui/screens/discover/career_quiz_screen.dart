@@ -166,14 +166,21 @@ class CareerQuizScreen extends StatelessWidget {
                   else
                     const SizedBox(width: 80),
 
-                  ElevatedButton(
-                    onPressed: selectedOption != null
-                        ? () => quiz.nextQuestion()
-                        : null,
-                    child: Text(
-                      quiz.currentQuestionIndex == quiz.totalQuestions - 1
-                          ? 'Generate Recommendations'
-                          : 'Next Question',
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: ElevatedButton(
+                      onPressed: selectedOption != null
+                          ? () => quiz.nextQuestion()
+                          : null,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          quiz.currentQuestionIndex == quiz.totalQuestions - 1
+                              ? 'Generate Recommendations'
+                              : 'Next Question',
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
                   ),
                 ],

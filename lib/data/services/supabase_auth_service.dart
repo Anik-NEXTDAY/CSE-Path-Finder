@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Wraps Supabase Auth: sign-up / login via email OTP (passwordless),
@@ -83,13 +84,18 @@ class SupabaseAuthService {
     };
     try {
       await _client.from('profiles').upsert(payload);
-    } on PostgrestException catch (_) {
+    } on PostgrestException catch (e) {
+      debugPrint('upsertProfile PostgrestException: ${e.message} (code: ${e.code})');
       // Fallback if optional columns (e.g. is_verified) are absent in table schema
       final fallback = Map<String, dynamic>.from(payload)..remove('is_verified');
       try {
         await _client.from('profiles').upsert(fallback);
-      } catch (_) {}
-    } catch (_) {}
+      } catch (e2) {
+        debugPrint('upsertProfile fallback error: $e2');
+      }
+    } catch (e) {
+      debugPrint('upsertProfile error: $e');
+    }
   }
 
   /// Fetches the user's profile row from `profiles`. Returns null if none.

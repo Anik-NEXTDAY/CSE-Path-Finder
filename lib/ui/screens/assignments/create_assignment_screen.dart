@@ -317,20 +317,32 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => Navigator.of(ctx).pop(),
-                        child: Text(isBangla ? 'সংশোধন করুন' : 'Edit'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(isBangla ? 'সংশোধন করুন' : 'Edit', maxLines: 1),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 2,
                       child: ElevatedButton.icon(
-                        icon: const Icon(Icons.send),
+                        icon: const Icon(Icons.send, size: 18),
                         onPressed: () {
                           Navigator.of(ctx).pop();
                           _submitFinal();
                         },
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryLight),
-                        label: Text(isBangla ? 'নিশ্চিত ও জমা দিন' : 'Confirm & Submit'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLight,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(isBangla ? 'নিশ্চিত ও জমা দিন' : 'Confirm & Submit', maxLines: 1),
+                        ),
                       ),
                     ),
                   ],
@@ -460,9 +472,11 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       children: [
                         const Icon(Icons.badge_outlined, color: AppColors.primaryLight, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          isBangla ? 'বাধ্যতামূলক শিক্ষার্থী অ্যাকাডেমিক তথ্য' : 'Mandatory Academic Information',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        Expanded(
+                          child: Text(
+                            isBangla ? 'বাধ্যতামূলক শিক্ষার্থী অ্যাকাডেমিক তথ্য' : 'Mandatory Academic Information',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
                         ),
                       ],
                     ),
@@ -480,9 +494,12 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     // Semester Selector Row
                     Row(
                       children: [
-                        Text(
-                          isBangla ? 'অ্যাসাইনমেন্ট সেমিস্টার: ' : 'Assignment Semester: ',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        Flexible(
+                          child: Text(
+                            isBangla ? 'অ্যাসাইনমেন্ট সেমিস্টার: ' : 'Assignment Semester: ',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         DropdownButton<int>(
@@ -494,6 +511,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                               child: Text(
                                 isBangla ? '$sম সেমিস্টার' : 'Semester $s',
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             );
                           }).toList(),
@@ -523,9 +541,11 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       children: [
                         const Icon(Icons.auto_awesome, color: AppColors.primaryLight, size: 18),
                         const SizedBox(width: 8),
-                        Text(
-                          isBangla ? 'রেডিমেড অ্যাসাইনমেন্ট টেমপ্লেট' : 'Ready-Made Templates (9 Options)',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        Expanded(
+                          child: Text(
+                            isBangla ? 'রেডিমেড অ্যাসাইনমেন্ট টেমপ্লেট' : 'Ready-Made Templates (9 Options)',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
                         ),
                       ],
                     ),
@@ -603,6 +623,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               else
                 DropdownButtonFormField<String>(
                   value: _selectedTeacherId,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: context.tr('asn_select_teacher'),
                     prefixIcon: const Icon(Icons.psychology),
@@ -721,24 +742,33 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    context.tr('asn_attachments'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  Expanded(
+                    child: Text(
+                      context.tr('asn_attachments'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  TextButton.icon(
-                    onPressed: _isUploadingFile ? null : _pickAndUploadAssignmentFile,
-                    icon: _isUploadingFile
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accentCyan),
-                          )
-                        : const Icon(Icons.attach_file, size: 16, color: AppColors.accentCyan),
-                    label: Text(
-                      _isUploadingFile
-                          ? (isBangla ? 'আপলোড হচ্ছে...' : 'Uploading...')
-                          : (isBangla ? 'ফাইল বাছুন (PDF/DOC)' : 'Pick File (PDF/DOC)'),
-                      style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.bold),
+                  Flexible(
+                    child: TextButton.icon(
+                      onPressed: _isUploadingFile ? null : _pickAndUploadAssignmentFile,
+                      icon: _isUploadingFile
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accentCyan),
+                            )
+                          : const Icon(Icons.attach_file, size: 16, color: AppColors.accentCyan),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _isUploadingFile
+                              ? (isBangla ? 'আপলোড হচ্ছে...' : 'Uploading...')
+                              : (isBangla ? 'ফাইল বাছুন (PDF/DOC)' : 'Pick File (PDF/DOC)'),
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.bold),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -827,9 +857,13 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _showPreviewAndConfirmDialog,
                   icon: const Icon(Icons.rate_review),
-                  label: Text(
-                    isBangla ? 'প্রিভিউ দেখুন ও জমা দিন' : 'Preview & Submit Assignment',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isBangla ? 'প্রিভিউ দেখুন ও জমা দিন' : 'Preview & Submit Assignment',
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryLight,

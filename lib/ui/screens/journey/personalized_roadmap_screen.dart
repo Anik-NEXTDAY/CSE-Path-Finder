@@ -50,18 +50,22 @@ class _PersonalizedRoadmapScreenState extends State<PersonalizedRoadmapScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Active Career Pathway',
-                          style: TextStyle(fontSize: 11, color: AppColors.darkTextSecondary),
-                        ),
-                        Text(
-                          roadmap.selectedTrack,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Active Career Pathway',
+                            style: TextStyle(fontSize: 11, color: AppColors.darkTextSecondary),
+                          ),
+                          Text(
+                            roadmap.selectedTrack,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                          ),
+                        ],
+                      ),
                     ),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.swap_horiz, color: AppColors.primaryLight),

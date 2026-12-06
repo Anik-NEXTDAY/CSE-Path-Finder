@@ -48,8 +48,9 @@ class ScholarshipDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -219,7 +220,10 @@ class ScholarshipDetailScreen extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: () => UrlHelper.launchURL(context, scholarship.officialWebsite),
                 icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text('Open Official Scholarship Portal'),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Open Official Scholarship Portal', maxLines: 1),
+                ),
               ),
             ),
 

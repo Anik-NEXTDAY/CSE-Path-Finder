@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cse_pathfinder/data/models/assignment_model.dart';
 import 'package:cse_pathfinder/data/models/app_notification.dart';
 import 'package:cse_pathfinder/data/services/storage_service.dart';
+import 'package:cse_pathfinder/data/services/supabase_auth_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 
 class AssignmentProvider extends ChangeNotifier {
@@ -13,12 +15,146 @@ class AssignmentProvider extends ChangeNotifier {
 
   AssignmentProvider() {
     _load();
+    if (SupabaseAuthService.isInitialized) {
+      SupabaseAuthService.authStateChanges.listen((data) {
+        if (data.session != null) {
+          syncFromSupabase();
+        }
+      });
+    }
   }
 
   Future<void> _load() async {
     _assignments = await StorageService.loadAssignments();
+    if (SupabaseAuthService.isInitialized &&
+        Supabase.instance.client.auth.currentUser != null) {
+      await syncFromSupabase();
+    }
     _isLoading = false;
     notifyListeners();
+  }
+
+  Future<void> syncFromSupabase() async {
+    if (!SupabaseAuthService.isInitialized) return;
+    if (Supabase.instance.client.auth.currentUser == null) return;
+    try {
+      final rows = await Supabase.instance.client
+          .from('assignments')
+          .select()
+          .order('created_at', ascending: false);
+
+      final localById = {for (final a in _assignments) a.id: a};
+      final synced = <AssignmentModel>[];
+
+      for (final r in List<Map<String, dynamic>>.from(rows)) {
+        final id = r['id']?.toString() ?? '';
+        final cached = localById[id];
+        final rawStatus = r['status']?.toString() ?? 'draft';
+        final parsedStatus = AssignmentStatus.values.firstWhere(
+          (s) => s.name == rawStatus,
+          orElse: () => cached?.status ?? AssignmentStatus.draft,
+        );
+
+        synced.add(
+          AssignmentModel(
+            id: id,
+            studentId: r['student_id']?.toString() ?? cached?.studentId ?? '',
+            studentName: cached?.studentName ?? (r['student_id']?.toString() ?? 'Student'),
+            studentAcademicLevel: cached?.studentAcademicLevel ?? '1st Year CSE',
+            semester: (r['semester'] is int) ? r['semester'] as int : (cached?.semester ?? 1),
+            institution: cached?.institution ?? 'Department of CSE',
+            department: cached?.department ?? 'Computer Science & Engineering',
+            academicYear: cached?.academicYear ?? '2025-2026',
+            assignmentCategory: cached?.assignmentCategory ?? r['selected_field']?.toString() ?? 'Software Engineering',
+            teacherId: r['teacher_id']?.toString() ?? cached?.teacherId,
+            teacherName: cached?.teacherName,
+            title: r['title']?.toString() ?? cached?.title ?? '',
+            templateType: cached?.templateType ?? 'Custom Assignment',
+            selectedField: r['selected_field']?.toString() ?? cached?.selectedField ?? 'Software Engineering',
+            selectedCareerRole: r['selected_career_role']?.toString() ?? cached?.selectedCareerRole ?? 'Software Engineer',
+            whySelected: cached?.whySelected ?? '',
+            learnedSoFar: cached?.learnedSoFar ?? '',
+            personalInterests: cached?.personalInterests ?? '',
+            questionsDifficulties: cached?.questionsDifficulties ?? '',
+            description: r['description']?.toString() ?? cached?.description ?? '',
+            attachments: r['attachments'] is List
+                ? List<String>.from(r['attachments'])
+                : (cached?.attachments ?? []),
+            links: r['links'] is List
+                ? List<String>.from(r['links'])
+                : (cached?.links ?? []),
+            status: parsedStatus,
+            grade: r['grade']?.toString() ?? cached?.grade,
+            createdAt: r['created_at'] != null
+                ? DateTime.tryParse(r['created_at'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            submittedAt: r['submitted_at'] != null
+                ? DateTime.tryParse(r['submitted_at'].toString())
+                : cached?.submittedAt,
+            updatedAt: r['updated_at'] != null
+                ? DateTime.tryParse(r['updated_at'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            feedbackHistory: cached?.feedbackHistory ?? [],
+          ),
+        );
+      }
+
+      _assignments = synced;
+      await StorageService.saveAssignments(_assignments);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('AssignmentProvider syncFromSupabase error: $e');
+    }
+  }
+
+  Future<void> _upsertAssignmentToSupabase(AssignmentModel a) async {
+    if (!SupabaseAuthService.isInitialized) return;
+    final supaUser = Supabase.instance.client.auth.currentUser;
+    if (supaUser == null) return;
+
+    String? teacherUserId;
+    if (a.teacherId != null && a.teacherId!.isNotEmpty) {
+      try {
+        final tProfile = await Supabase.instance.client
+            .from('profiles')
+            .select('id')
+            .ilike('teacher_id', a.teacherId!)
+            .maybeSingle();
+        teacherUserId = tProfile?['id']?.toString();
+      } catch (_) {}
+    }
+
+    final dbStatus = a.status == AssignmentStatus.revisionRequested
+        ? 'reviewed'
+        : a.status.name;
+
+    final payload = <String, dynamic>{
+      'id': a.id,
+      'student_id': a.studentId,
+      'student_user_id': supaUser.id,
+      'teacher_id': a.teacherId,
+      'teacher_user_id': ?teacherUserId,
+      'title': a.title,
+      'status': dbStatus,
+      'selected_field': a.selectedField,
+      'selected_career_role': a.selectedCareerRole,
+      'description': a.description,
+      'semester': a.semester,
+      'grade': a.grade,
+      'feedback': a.feedbackHistory.isNotEmpty ? a.feedbackHistory.last.feedbackText : null,
+      'attachments': a.attachments,
+      'links': a.links,
+      'submitted_at': a.submittedAt?.toIso8601String(),
+      'reviewed_at': a.feedbackHistory.isNotEmpty ? a.feedbackHistory.last.createdAt.toIso8601String() : null,
+      'created_at': a.createdAt.toIso8601String(),
+      'updated_at': a.updatedAt.toIso8601String(),
+    };
+
+    try {
+      await Supabase.instance.client.from('assignments').upsert(payload);
+    } catch (e) {
+      debugPrint('Supabase upsert assignment error: $e');
+    }
   }
 
   // Create Assignment (as draft or submitted) with Semester & Academic Details
@@ -81,6 +217,7 @@ class AssignmentProvider extends ChangeNotifier {
 
     _assignments.insert(0, assignment);
     await StorageService.saveAssignments(_assignments);
+    await _upsertAssignmentToSupabase(assignment);
 
     if (!isDraft && teacherId != null && accountProvider != null) {
       await accountProvider.addNotification(
@@ -110,6 +247,7 @@ class AssignmentProvider extends ChangeNotifier {
       assignment.updatedAt = DateTime.now();
       _assignments[idx] = assignment;
       await StorageService.saveAssignments(_assignments);
+      await _upsertAssignmentToSupabase(assignment);
       notifyListeners();
     }
   }
@@ -132,6 +270,7 @@ class AssignmentProvider extends ChangeNotifier {
     asn.updatedAt = DateTime.now();
 
     await StorageService.saveAssignments(_assignments);
+    await _upsertAssignmentToSupabase(asn);
 
     if (accountProvider != null) {
       await accountProvider.addNotification(
@@ -174,6 +313,7 @@ class AssignmentProvider extends ChangeNotifier {
     asn.updatedAt = DateTime.now();
 
     await StorageService.saveAssignments(_assignments);
+    await _upsertAssignmentToSupabase(asn);
 
     if (asn.teacherId != null && accountProvider != null) {
       await accountProvider.addNotification(
@@ -195,6 +335,7 @@ class AssignmentProvider extends ChangeNotifier {
       _assignments[idx].status = status;
       _assignments[idx].updatedAt = DateTime.now();
       await StorageService.saveAssignments(_assignments);
+      await _upsertAssignmentToSupabase(_assignments[idx]);
       notifyListeners();
     }
   }
@@ -240,6 +381,7 @@ class AssignmentProvider extends ChangeNotifier {
     asn.updatedAt = DateTime.now();
 
     await StorageService.saveAssignments(_assignments);
+    await _upsertAssignmentToSupabase(asn);
 
     if (accountProvider != null) {
       final isRevision = nextStatus == AssignmentStatus.revisionRequested;
@@ -268,6 +410,17 @@ class AssignmentProvider extends ChangeNotifier {
   Future<void> deleteAssignment(String assignmentId) async {
     _assignments.removeWhere((a) => a.id == assignmentId);
     await StorageService.saveAssignments(_assignments);
+    if (SupabaseAuthService.isInitialized &&
+        Supabase.instance.client.auth.currentUser != null) {
+      try {
+        await Supabase.instance.client
+            .from('assignments')
+            .delete()
+            .eq('id', assignmentId);
+      } catch (e) {
+        debugPrint('Supabase delete assignment error: $e');
+      }
+    }
     notifyListeners();
   }
 
