@@ -4,10 +4,12 @@ import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/core/utils/url_helper.dart';
 import 'package:cse_pathfinder/data/models/assignment_model.dart';
+import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class AssignmentDetailScreen extends StatefulWidget {
   final String assignmentId;
@@ -205,15 +207,53 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                             fontSize: 13,
                           ),
                         ),
-                        Text(
-                          assignment.teacherName != null
-                              ? 'Assigned to: ${assignment.teacherName}'
-                              : 'Draft (Not submitted)',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Theme.of(context).textTheme.bodySmall?.color,
+                        if (assignment.teacherName != null &&
+                            assignment.teacherId != null &&
+                            assignment.teacherId!.isNotEmpty)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => showUserProfileSheet(
+                              context,
+                              roleId: assignment.teacherId,
+                              fallbackName: Provider.of<AccountProvider>(context, listen: false)
+                                  .resolveTeacherDisplayName(
+                                assignment.teacherId!,
+                                candidateName: assignment.teacherName,
+                              ),
+                              fallbackRole: UserRole.teacher,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.person_outline, size: 13, color: AppColors.accentCyan),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      'Assigned to: ${Provider.of<AccountProvider>(context, listen: false).resolveTeacherDisplayName(assignment.teacherId!, candidateName: assignment.teacherName)}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.accentCyan,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            assignment.teacherName != null
+                                ? 'Assigned to: ${AccountProvider.safeDisplayName(assignment.teacherName, fallback: 'Faculty Member')}'
+                                : 'Draft (Not submitted)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Theme.of(context).textTheme.bodySmall?.color,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

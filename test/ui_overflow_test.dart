@@ -65,6 +65,7 @@ import 'package:cse_pathfinder/ui/screens/teacher/teacher_history_tab.dart';
 import 'package:cse_pathfinder/ui/screens/teacher/teacher_review_screen.dart';
 import 'package:cse_pathfinder/ui/screens/teacher/teacher_verification_tab.dart';
 import 'package:cse_pathfinder/ui/screens/teachers/student_teachers_screen.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 Future<void> _seedFixtures({required UserAccount? activeUser, required String lang}) async {
   SharedPreferences.setMockInitialValues({});
@@ -525,6 +526,18 @@ void main() {
           },
         );
         await checkScreen('ProfileSettingsScreen Student ($lang)', const ProfileSettingsScreen());
+        await checkScreen(
+          'UserProfileViewerSheet Student ($lang)',
+          Scaffold(body: UserProfileViewerSheet(account: studentAccount)),
+        );
+        await checkScreen(
+          'UserProfileViewerSheet Teacher ($lang)',
+          Scaffold(body: UserProfileViewerSheet(account: teacherAccount)),
+        );
+        await checkScreen(
+          'UserProfileViewerSheet Admin ($lang)',
+          Scaffold(body: UserProfileViewerSheet(account: adminAccount)),
+        );
         await checkScreen('NotificationsScreen ($lang)', const NotificationsScreen());
 
         // Teacher screens
@@ -570,5 +583,93 @@ void main() {
       isEmpty,
       reason: 'Found ${allOverflows.length} layout overflow(s):\n${allOverflows.join('\n')}',
     );
+  });
+
+  testWidgets('Gmail hidden on drawer & directory cards, shown inside Profile Viewer sheet', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final studentAccount = UserAccount(
+      id: 'stu_1',
+      role: UserRole.student,
+      name: 'Abdullah Al Mahmud Chowdhury',
+      email: 'abdullah.mahmud.cse@gmail.com',
+      studentId: 'CSE-STU-90123',
+      teacherId: '',
+      academicLevel: '2nd Year CSE',
+      semester: 4,
+      department: 'Department of Computer Science & Engineering',
+      studentInstitution: 'BUET',
+      targetCareerRole: 'ML Engineer',
+    );
+    final adminAccount = UserAccount(
+      id: 'adm_1',
+      role: UserRole.admin,
+      authorizedRoles: [UserRole.admin, UserRole.teacher],
+      activeRole: UserRole.admin,
+      name: 'Dr. Farhana Yasmin Administrator',
+      email: 'farhana.admin@csepath.org',
+      studentId: '',
+      teacherId: 'CSE-TEA-99001',
+      adminId: 'CSE-ADM-99001',
+      adminDesignation: 'Senior Academic Council Administrator',
+      institution: 'CSE Path Accreditation Board',
+    );
+
+    // 1. Drawer hides Gmail and opens Profile Viewer sheet when tapped
+    await _seedFixtures(activeUser: studentAccount, lang: 'en');
+    await tester.pumpWidget(_wrapWithProviders(const MainNavigationScreen()));
+    await tester.pumpAndSettle();
+    final scaffoldState = tester.firstState<ScaffoldState>(find.byType(Scaffold));
+    scaffoldState.openDrawer();
+    await tester.pumpAndSettle();
+
+    expect(find.text(studentAccount.name), findsWidgets);
+    expect(find.text(studentAccount.email), findsNothing);
+
+    await tester.tap(find.text(studentAccount.name).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(UserProfileViewerSheet), findsOneWidget);
+    expect(find.text(studentAccount.email), findsOneWidget);
+    expect(find.text(studentAccount.studentId), findsOneWidget);
+
+    // Dismiss the profile sheet and unmount before launching AdminVerificationScreen
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+
+    // 2. Admin Users & Roles tab hides Gmail on cards and reveals it on profile tap
+    await _seedFixtures(activeUser: adminAccount, lang: 'en');
+    await tester.pumpWidget(_wrapWithProviders(const AdminVerificationScreen()));
+    await tester.pumpAndSettle();
+
+    final usersRolesTab = find.widgetWithText(Tab, 'Users & Roles');
+    await tester.ensureVisible(usersRolesTab);
+    await tester.tap(usersRolesTab);
+    await tester.pumpAndSettle();
+
+    expect(find.text('abdullah.mahmud.cse@gmail.com'), findsNothing);
+    expect(find.text('kamruzzaman.bhuiyan@cse.buet.ac.bd'), findsNothing);
+    expect(find.text('Prof. Dr. Md. Kamruzzaman Bhuiyan'), findsOneWidget);
+
+    await tester.tap(find.text('Prof. Dr. Md. Kamruzzaman Bhuiyan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserProfileViewerSheet), findsOneWidget);
+    expect(find.text('kamruzzaman.bhuiyan@cse.buet.ac.bd'), findsOneWidget);
+    expect(find.text('CSE-TEA-90456'), findsOneWidget);
+
+    // 3. ProfileSettingsScreen Edit Profile & Avatar sheet open cleanly without overflow
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _seedFixtures(activeUser: studentAccount, lang: 'en');
+    await tester.pumpWidget(_wrapWithProviders(const ProfileSettingsScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Profile'), findsOneWidget);
   });
 }

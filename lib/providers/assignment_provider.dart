@@ -43,10 +43,25 @@ class AssignmentProvider extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
+      final rawRows = List<Map<String, dynamic>>.from(rows);
+      final Map<String, Map<String, dynamic>> profileByStudentId = {};
+      final Map<String, Map<String, dynamic>> profileByTeacherId = {};
+      try {
+        final profileRows = await Supabase.instance.client
+            .from('profiles')
+            .select('student_id, teacher_id, name, institution, department, academic_level, official_email');
+        for (final p in List<Map<String, dynamic>>.from(profileRows)) {
+          final stuId = p['student_id']?.toString().trim().toUpperCase() ?? '';
+          final teaId = p['teacher_id']?.toString().trim().toUpperCase() ?? '';
+          if (stuId.isNotEmpty) profileByStudentId[stuId] = p;
+          if (teaId.isNotEmpty) profileByTeacherId[teaId] = p;
+        }
+      } catch (_) {}
+
       final localById = {for (final a in _assignments) a.id: a};
       final synced = <AssignmentModel>[];
 
-      for (final r in List<Map<String, dynamic>>.from(rows)) {
+      for (final r in rawRows) {
         final id = r['id']?.toString() ?? '';
         final cached = localById[id];
         final rawStatus = r['status']?.toString() ?? 'draft';
@@ -55,19 +70,53 @@ class AssignmentProvider extends ChangeNotifier {
           orElse: () => cached?.status ?? AssignmentStatus.draft,
         );
 
+        final stuId = r['student_id']?.toString() ?? cached?.studentId ?? '';
+        final teaId = r['teacher_id']?.toString() ?? cached?.teacherId;
+        final stuProf = profileByStudentId[stuId.trim().toUpperCase()];
+        final teaProf = teaId != null
+            ? profileByTeacherId[teaId.trim().toUpperCase()]
+            : null;
+
+        final stuEmail = stuProf?['official_email']?.toString().trim() ?? '';
+        final teaEmail = teaProf?['official_email']?.toString().trim() ?? '';
+        final resolvedStudentName = AccountProvider.safeDisplayName(
+          stuProf?['name']?.toString(),
+          email: stuEmail,
+          fallback: AccountProvider.safeDisplayName(
+            cached?.studentName,
+            fallback: 'Student',
+          ),
+        );
+        final resolvedTeacherName = (teaId == null || teaId.isEmpty)
+            ? null
+            : AccountProvider.safeDisplayName(
+                teaProf?['name']?.toString(),
+                email: teaEmail,
+                fallback: AccountProvider.safeDisplayName(
+                  cached?.teacherName,
+                  fallback: 'Faculty Member',
+                ),
+              );
+
         synced.add(
           AssignmentModel(
             id: id,
-            studentId: r['student_id']?.toString() ?? cached?.studentId ?? '',
-            studentName: cached?.studentName ?? (r['student_id']?.toString() ?? 'Student'),
-            studentAcademicLevel: cached?.studentAcademicLevel ?? '1st Year CSE',
+            studentId: stuId,
+            studentName: resolvedStudentName,
+            studentAcademicLevel: (stuProf?['academic_level']?.toString().trim().isNotEmpty ?? false)
+                ? stuProf!['academic_level'].toString().trim()
+                : (cached?.studentAcademicLevel ?? '1st Year CSE'),
             semester: (r['semester'] is int) ? r['semester'] as int : (cached?.semester ?? 1),
-            institution: cached?.institution ?? 'Department of CSE',
-            department: cached?.department ?? 'Computer Science & Engineering',
+            institution: (stuProf?['institution']?.toString().trim().isNotEmpty ?? false)
+                ? stuProf!['institution'].toString().trim()
+                : (cached?.institution ?? 'Department of CSE'),
+            department: (stuProf?['department']?.toString().trim().isNotEmpty ?? false)
+                ? stuProf!['department'].toString().trim()
+                : (cached?.department ?? 'Computer Science & Engineering'),
             academicYear: cached?.academicYear ?? '2025-2026',
             assignmentCategory: cached?.assignmentCategory ?? r['selected_field']?.toString() ?? 'Software Engineering',
-            teacherId: r['teacher_id']?.toString() ?? cached?.teacherId,
-            teacherName: cached?.teacherName,
+            teacherId: teaId,
+            teacherName: resolvedTeacherName,
             title: r['title']?.toString() ?? cached?.title ?? '',
             templateType: cached?.templateType ?? 'Custom Assignment',
             selectedField: r['selected_field']?.toString() ?? cached?.selectedField ?? 'Software Engineering',
@@ -186,10 +235,15 @@ class AssignmentProvider extends ChangeNotifier {
     final now = DateTime.now();
     final newId = 'ASN-${now.year}-${(now.millisecondsSinceEpoch % 10000).toString().padLeft(4, '0')}';
 
+    final safeStuName = AccountProvider.safeDisplayName(studentName, fallback: 'Student');
+    final safeTeaName = (teacherName == null || teacherName.trim().isEmpty)
+        ? null
+        : AccountProvider.safeDisplayName(teacherName, fallback: 'Faculty Member');
+
     final assignment = AssignmentModel(
       id: newId,
       studentId: studentId,
-      studentName: studentName,
+      studentName: safeStuName,
       studentAcademicLevel: studentAcademicLevel,
       semester: semester,
       institution: institution,
@@ -197,7 +251,7 @@ class AssignmentProvider extends ChangeNotifier {
       academicYear: academicYear,
       assignmentCategory: assignmentCategory ?? selectedField,
       teacherId: teacherId,
-      teacherName: teacherName,
+      teacherName: safeTeaName,
       title: title,
       templateType: templateType,
       selectedField: selectedField,

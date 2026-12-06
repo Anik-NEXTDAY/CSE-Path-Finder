@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
+import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class TeacherConnectionsTab extends StatelessWidget {
   const TeacherConnectionsTab({super.key});
@@ -51,36 +54,66 @@ class TeacherConnectionsTab extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  req.studentName,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                ),
-                                Text(
-                                  'Student ID: ${req.studentId} • ${req.studentAcademicLevel}',
-                                  style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
-                                ),
-                              ],
-                            ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => showUserProfileSheet(
+                          context,
+                          roleId: req.studentId,
+                          fallbackName: accountProvider.resolveStudentDisplayName(
+                            req.studentId,
+                            candidateName: req.studentName,
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentAmber.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(6),
+                          fallbackEmail: req.studentEmail,
+                          fallbackAcademicLevel: req.studentAcademicLevel,
+                          fallbackRole: UserRole.student,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            UserAvatar(
+                              avatarUrl: req.studentAvatarUrl,
+                              roleId: req.studentId,
+                              displayName: accountProvider.resolveStudentDisplayName(
+                                req.studentId,
+                                candidateName: req.studentName,
+                              ),
+                              radius: 18,
+                              accentColor: AppColors.accentAmber,
                             ),
-                            child: Text(
-                              context.tr('btn_pending'),
-                              style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    accountProvider.resolveStudentDisplayName(
+                                      req.studentId,
+                                      candidateName: req.studentName,
+                                    ),
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                  Text(
+                                    'Student ID: ${req.studentId} • ${req.studentAcademicLevel}',
+                                    style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentAmber.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                context.tr('btn_pending'),
+                                style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                          ],
+                        ),
                       ),
                       if (req.introNote.isNotEmpty) ...[
                         const SizedBox(height: 8),
@@ -190,55 +223,72 @@ class TeacherConnectionsTab extends StatelessWidget {
               )
             else
               ...connectedStudents.map((s) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Theme.of(context).dividerColor),
+                final displayStudentName = accountProvider.resolveStudentDisplayName(
+                  s.studentId,
+                  candidateName: s.studentName,
+                );
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => showUserProfileSheet(
+                    context,
+                    roleId: s.studentId,
+                    fallbackName: displayStudentName,
+                    fallbackEmail: s.studentEmail,
+                    fallbackAcademicLevel: s.studentAcademicLevel,
+                    fallbackRole: UserRole.student,
                   ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.accentCyan.withOpacity(0.15),
-                        child: Text(
-                          s.studentName.isNotEmpty ? s.studentName[0] : 'S',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentCyan),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    child: Row(
+                      children: [
+                        UserAvatar(
+                          avatarUrl: s.studentAvatarUrl,
+                          roleId: s.studentId,
+                          displayName: displayStudentName,
+                          radius: 20,
+                          accentColor: AppColors.accentCyan,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.studentName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            Text(
-                              'ID: ${s.studentId}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              s.studentAcademicLevel,
-                              style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayStudentName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                              Text(
+                                'ID: ${s.studentId}',
+                                style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                s.studentAcademicLevel,
+                                style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            context.tr('btn_connected'),
+                            style: const TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
+                          ),
                         ),
-                        child: Text(
-                          context.tr('btn_connected'),
-                          style: const TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                      ],
+                    ),
                   ),
                 );
               }).toList(),

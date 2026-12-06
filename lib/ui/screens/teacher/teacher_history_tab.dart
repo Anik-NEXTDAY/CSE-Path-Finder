@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/data/models/assignment_model.dart';
+import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 import 'teacher_review_screen.dart';
 
 class TeacherHistoryTab extends StatelessWidget {
@@ -103,9 +105,37 @@ class TeacherHistoryTab extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'Student: ${item.studentName} (${item.studentId})',
-                          style: TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.w500),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => showUserProfileSheet(
+                            context,
+                            roleId: item.studentId,
+                            fallbackName: accountProvider.resolveStudentDisplayName(
+                              item.studentId,
+                              candidateName: item.studentName,
+                            ),
+                            fallbackAcademicLevel: item.studentAcademicLevel,
+                            fallbackInstitution: item.institution,
+                            fallbackDepartment: item.department,
+                            fallbackRole: UserRole.student,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.person_outline, size: 14, color: AppColors.accentCyan),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'Student: ${accountProvider.resolveStudentDisplayName(item.studentId, candidateName: item.studentName)} (${item.studentId})',
+                                    style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.w500),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                         if (lastFeedback != null) ...[
                           const SizedBox(height: 8),

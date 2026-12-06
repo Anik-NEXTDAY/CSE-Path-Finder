@@ -316,7 +316,7 @@ class _TeacherAssignmentsTabState extends State<TeacherAssignmentsTab>
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '${item.studentName} (${item.studentId})',
+                                    '${accountProvider.resolveStudentDisplayName(item.studentId, candidateName: item.studentName)} (${item.studentId})',
                                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                                     overflow: TextOverflow.ellipsis,
                                   ),

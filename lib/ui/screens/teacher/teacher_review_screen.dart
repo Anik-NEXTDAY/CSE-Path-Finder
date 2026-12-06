@@ -4,10 +4,13 @@ import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/core/utils/url_helper.dart';
 import 'package:cse_pathfinder/data/models/assignment_model.dart';
+import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class TeacherReviewScreen extends StatefulWidget {
   final String assignmentId;
@@ -109,6 +112,7 @@ class _TeacherReviewScreenState extends State<TeacherReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final assignmentProvider = Provider.of<AssignmentProvider>(context);
+    final accountProvider = Provider.of<AccountProvider>(context);
     final assignment = assignmentProvider.assignments.firstWhere(
       (a) => a.id == widget.assignmentId,
       orElse: () => AssignmentModel(
@@ -137,54 +141,75 @@ class _TeacherReviewScreenState extends State<TeacherReviewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Student Profile Header
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+            // Student Profile Header (tap to inspect Student ID, Gmail & Basic Info)
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => showUserProfileSheet(
+                context,
+                roleId: assignment.studentId,
+                fallbackName: accountProvider.resolveStudentDisplayName(
+                  assignment.studentId,
+                  candidateName: assignment.studentName,
+                ),
+                fallbackAcademicLevel: assignment.studentAcademicLevel,
+                fallbackInstitution: assignment.institution,
+                fallbackDepartment: assignment.department,
+                fallbackRole: UserRole.student,
               ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.primaryLight.withOpacity(0.2),
-                    child: Text(
-                      assignment.studentName.isNotEmpty ? assignment.studentName[0] : 'S',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryLight),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.primaryLight.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    UserAvatar(
+                      roleId: assignment.studentId,
+                      displayName: accountProvider.resolveStudentDisplayName(
+                        assignment.studentId,
+                        candidateName: assignment.studentName,
+                      ),
+                      radius: 20,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          assignment.studentName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                        ),
-                        Text(
-                          'Student ID: ${assignment.studentId} • ${assignment.studentAcademicLevel}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Theme.of(context).textTheme.bodySmall?.color,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            accountProvider.resolveStudentDisplayName(
+                              assignment.studentId,
+                              candidateName: assignment.studentName,
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                           ),
-                        ),
-                      ],
+                          Text(
+                            'Student ID: ${assignment.studentId} • ${assignment.studentAcademicLevel}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).textTheme.bodySmall?.color,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        assignment.status.name.toUpperCase(),
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
+                      ),
                     ),
-                    child: Text(
-                      assignment.status.name.toUpperCase(),
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
-                    ),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),

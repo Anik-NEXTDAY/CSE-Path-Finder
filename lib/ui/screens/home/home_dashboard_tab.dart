@@ -209,7 +209,7 @@ class HomeDashboardTab extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Welcome back, ${userAccount.name.isNotEmpty ? userAccount.name : (userProfile.name.isNotEmpty ? userProfile.name : 'Student')}',
+                          'Welcome back, ${AccountProvider.safeDisplayName(userAccount.name, email: userAccount.email, fallback: AccountProvider.safeDisplayName(userProfile.name, email: userProfile.email, fallback: 'Student'))}',
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,

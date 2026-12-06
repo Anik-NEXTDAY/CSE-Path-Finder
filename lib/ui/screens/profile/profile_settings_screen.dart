@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,7 +7,8 @@ import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/app_state_provider.dart';
-import 'package:cse_pathfinder/ui/widgets/app_logo.dart';
+import 'package:cse_pathfinder/providers/user_profile_provider.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/admin/admin_verification_screen.dart';
 import 'package:cse_pathfinder/ui/screens/splash_onboarding_screen.dart';
@@ -60,7 +62,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.school, color: AppColors.primaryLight),
                   title: Text(ctx.tr('role_student')),
-                  subtitle: Text(user.isStudent ? '${user.name} (${user.studentId})' : 'Student Workspace'),
+                  subtitle: Text(user.isStudent ? '${AccountProvider.safeDisplayName(user.name, fallback: 'Student')} (${user.studentId})' : 'Student Workspace'),
                   trailing: user.isStudent ? const Icon(Icons.check_circle, color: AppColors.primaryLight) : null,
                   onTap: () async {
                     await accountProvider.switchActiveRole(UserRole.student);
@@ -73,7 +75,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.psychology, color: AppColors.accentCyan),
                   title: Text(ctx.tr('role_teacher')),
-                  subtitle: Text(user.isTeacher ? '${user.name} (${user.teacherId})' : 'Teacher Workspace'),
+                  subtitle: Text(user.isTeacher ? '${AccountProvider.safeDisplayName(user.name, fallback: 'Faculty Member')} (${user.teacherId})' : 'Teacher Workspace'),
                   trailing: user.isTeacher ? const Icon(Icons.check_circle, color: AppColors.accentCyan) : null,
                   onTap: () async {
                     await accountProvider.switchActiveRole(UserRole.teacher);
@@ -86,7 +88,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.admin_panel_settings, color: AppColors.accentAmber),
                   title: Text(ctx.tr('role_admin')),
-                  subtitle: Text(user.isAdmin ? '${user.name} (${user.adminId})' : 'Academic Council Oversight'),
+                  subtitle: Text(user.isAdmin ? '${AccountProvider.safeDisplayName(user.name, fallback: 'Administrator')} (${user.adminId})' : 'Academic Council Oversight'),
                   trailing: user.isAdmin ? const Icon(Icons.check_circle, color: AppColors.accentAmber) : null,
                   onTap: () async {
                     await accountProvider.switchActiveRole(UserRole.admin);
@@ -351,7 +353,23 @@ class ProfileSettingsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const AppLogo(size: 42),
+              UserAvatar(
+                avatarUrl: user.avatarUrl,
+                displayName: AccountProvider.safeDisplayName(
+                  user.name,
+                  email: user.email,
+                  officialEmail: user.officialEmail,
+                  fallback: user.isAdmin
+                      ? 'Administrator'
+                      : (user.isTeacher ? 'Faculty Member' : 'Student'),
+                ),
+                radius: 26,
+                showEditBadge: true,
+                accentColor: user.isAdmin
+                    ? AppColors.accentAmber
+                    : (user.isTeacher ? AppColors.accentCyan : AppColors.primaryLight),
+                onTap: () => _showAvatarOptions(context, user),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -361,7 +379,14 @@ class ProfileSettingsScreen extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            user.name,
+                            AccountProvider.safeDisplayName(
+                              user.name,
+                              email: user.email,
+                              officialEmail: user.officialEmail,
+                              fallback: user.isAdmin
+                                  ? 'Administrator'
+                                  : (user.isTeacher ? 'Faculty Member' : 'Student'),
+                            ),
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
@@ -608,6 +633,12 @@ class ProfileSettingsScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryLight),
+                tooltip: isBangla ? 'নাম ও প্রোফাইল এডিট' : 'Edit Name & Profile',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _showEditProfileDialog(context, user),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -669,6 +700,230 @@ class ProfileSettingsScreen extends StatelessWidget {
           ),
           Expanded(
             child: Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAvatarOptions(BuildContext context, UserAccount user) {
+    final isBangla = context.isBangla;
+    final accountProvider = Provider.of<AccountProvider>(context, listen: false);
+    final hasAvatar = (user.avatarUrl ?? '').trim().isNotEmpty;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isBangla ? 'প্রোফাইল ছবি আপডেট করুন' : 'Update Profile Picture',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppColors.primaryLight),
+                title: Text(isBangla ? 'গ্যালারি থেকে ছবি বাছুন' : 'Choose Image from Device'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final picked = await FilePicker.pickFile(type: FileType.image);
+                  if (picked != null && picked.path != null) {
+                    final oldUrl = user.avatarUrl;
+                    await accountProvider.updateUserAvatar(filePath: picked.path);
+                    UserAvatar.clearCacheFor(oldUrl);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isBangla
+                                ? 'প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!'
+                                : 'Profile picture updated successfully!',
+                          ),
+                          backgroundColor: AppColors.accentEmerald,
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+              if (hasAvatar)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                  title: Text(
+                    isBangla ? 'প্রোফাইল ছবি মুছুন' : 'Remove Current Photo',
+                    style: const TextStyle(color: Colors.redAccent),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final oldUrl = user.avatarUrl;
+                    await accountProvider.updateUserAvatar(remove: true);
+                    UserAvatar.clearCacheFor(oldUrl);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isBangla
+                                ? 'প্রোফাইল ছবি মুছে ফেলা হয়েছে।'
+                                : 'Profile picture removed.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditProfileDialog(BuildContext context, UserAccount user) {
+    final isBangla = context.isBangla;
+    final accountProvider = Provider.of<AccountProvider>(context, listen: false);
+    final profileProvider = Provider.of<UserProfileProvider>(context, listen: false);
+
+    final initialCleanName = AccountProvider.safeDisplayName(
+      user.name,
+      email: user.email,
+      officialEmail: user.officialEmail,
+      fallback: '',
+    );
+    final nameCtrl = TextEditingController(text: initialCleanName);
+    final instCtrl = TextEditingController(
+      text: user.isStudent ? user.studentInstitution : user.institution,
+    );
+    final deptOrDesigCtrl = TextEditingController(
+      text: user.isStudent
+          ? user.department
+          : (user.isAdmin
+              ? (user.adminDesignation.isNotEmpty ? user.adminDesignation : user.designation)
+              : user.designation),
+    );
+    final extraCtrl = TextEditingController(
+      text: user.isStudent ? user.targetCareerRole : user.bio,
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isBangla ? 'প্রোফাইল সম্পাদনা' : 'Edit Profile'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: InputDecoration(
+                  labelText: isBangla ? 'পূর্ণ নাম' : 'Full Name',
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: instCtrl,
+                decoration: InputDecoration(
+                  labelText: isBangla ? 'প্রতিষ্ঠান / বিশ্ববিদ্যালয়' : 'Institution / University',
+                  prefixIcon: const Icon(Icons.account_balance_outlined),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: deptOrDesigCtrl,
+                decoration: InputDecoration(
+                  labelText: user.isStudent
+                      ? (isBangla ? 'বিভাগ' : 'Department')
+                      : (isBangla ? 'পদবী' : 'Designation'),
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                ),
+              ),
+              if (!user.isAdmin) ...[
+                const SizedBox(height: 10),
+                TextField(
+                  controller: extraCtrl,
+                  maxLines: user.isTeacher ? 2 : 1,
+                  decoration: InputDecoration(
+                    labelText: user.isStudent
+                        ? (isBangla ? 'টার্গেট ক্যারিয়ার' : 'Target Career Role')
+                        : (isBangla ? 'পরিচিতি (Bio)' : 'Short Bio'),
+                    prefixIcon: const Icon(Icons.info_outline),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isBangla ? 'বাতিল' : 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final cleanName = nameCtrl.text.trim();
+              if (cleanName.isEmpty ||
+                  AccountProvider.looksLikeEmail(cleanName) ||
+                  AccountProvider.looksLikeRoleId(cleanName)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isBangla
+                          ? 'দয়া করে আপনার সঠিক নাম লিখুন (ইমেইল বা আইডি নয়)।'
+                          : 'Please enter a valid full name (not an email or ID).',
+                    ),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+                return;
+              }
+              Navigator.pop(ctx);
+
+              if (user.isStudent) {
+                await accountProvider.updateStudentProfile(
+                  name: cleanName,
+                  institution: instCtrl.text.trim(),
+                  department: deptOrDesigCtrl.text.trim(),
+                  targetCareerRole: extraCtrl.text.trim(),
+                );
+                await profileProvider.updateProfile(
+                  name: cleanName,
+                  targetCareerRole: extraCtrl.text.trim(),
+                );
+              } else if (user.isTeacher) {
+                await accountProvider.updateTeacherProfile(
+                  name: cleanName,
+                  institution: instCtrl.text.trim(),
+                  designation: deptOrDesigCtrl.text.trim(),
+                  bio: extraCtrl.text.trim(),
+                );
+              } else {
+                await accountProvider.updateAdminProfile(
+                  name: cleanName,
+                  institution: instCtrl.text.trim(),
+                  designation: deptOrDesigCtrl.text.trim(),
+                );
+              }
+
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isBangla ? 'প্রোফাইল আপডেট হয়েছে!' : 'Profile updated successfully!',
+                    ),
+                    backgroundColor: AppColors.accentEmerald,
+                  ),
+                );
+              }
+            },
+            child: Text(isBangla ? 'সংরক্ষণ' : 'Save'),
           ),
         ],
       ),

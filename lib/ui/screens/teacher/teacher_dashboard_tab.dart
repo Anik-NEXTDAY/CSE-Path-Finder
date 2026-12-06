@@ -10,6 +10,7 @@ import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/providers/app_state_provider.dart';
 import 'package:cse_pathfinder/ui/widgets/app_logo.dart';
 import 'package:cse_pathfinder/ui/widgets/language_switcher_button.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/notifications_screen.dart';
 import 'package:cse_pathfinder/ui/screens/admin/admin_verification_screen.dart';
@@ -170,13 +171,15 @@ class TeacherDashboardTab extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight.withOpacity(0.2),
-                          shape: BoxShape.circle,
+                      UserAvatar(
+                        avatarUrl: teacher.avatarUrl,
+                        displayName: AccountProvider.safeDisplayName(
+                          teacher.name,
+                          email: teacher.email,
+                          officialEmail: teacher.officialEmail,
+                          fallback: 'Faculty Member',
                         ),
-                        child: const Icon(Icons.school, size: 28, color: AppColors.primaryLight),
+                        radius: 24,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -188,7 +191,12 @@ class TeacherDashboardTab extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    teacher.name,
+                                    AccountProvider.safeDisplayName(
+                                      teacher.name,
+                                      email: teacher.email,
+                                      officialEmail: teacher.officialEmail,
+                                      fallback: 'Faculty Member',
+                                    ),
                                     style: const TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.bold,

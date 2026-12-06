@@ -9,6 +9,8 @@ import 'package:cse_pathfinder/providers/app_state_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/providers/document_provider.dart';
 import 'package:cse_pathfinder/ui/screens/profile/profile_settings_screen.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class AdminVerificationScreen extends StatefulWidget {
   const AdminVerificationScreen({super.key});
@@ -167,26 +169,46 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        app.teacherName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => showUserProfileSheet(
+                    context,
+                    roleId: app.teacherId,
+                    fallbackName: app.teacherName,
+                    fallbackEmail: app.officialEmail,
+                    fallbackDesignation: app.designation,
+                    fallbackInstitution: app.institution,
+                    fallbackRole: UserRole.teacher,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AccountProvider.safeDisplayName(
+                                app.teacherName,
+                                fallback: 'Faculty Member',
+                              ),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          _buildStatusChip(app.status),
+                        ],
                       ),
-                    ),
-                    _buildStatusChip(app.status),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${app.designation} • ${app.institution}',
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color),
-                ),
-                Text(
-                  'Email: ${app.officialEmail} | ID: ${app.teacherId}',
-                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${app.designation} • ${app.institution}',
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color),
+                      ),
+                      Text(
+                        'ID: ${app.teacherId}',
+                        style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -420,13 +442,19 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
     bool isBangla,
   ) {
     final id = profile['id']?.toString() ?? '';
-    final name = (profile['name']?.toString().trim().isNotEmpty ?? false)
-        ? profile['name'].toString().trim()
-        : (isBangla ? 'নামহীন ব্যবহারকারী' : 'Unnamed User');
     final role = (profile['role']?.toString().toLowerCase() ?? 'student');
     final rawEmail = profile['email']?.toString().trim() ?? '';
     final officialEmail = profile['official_email']?.toString().trim() ?? '';
     final email = rawEmail.isNotEmpty ? rawEmail : officialEmail;
+    final name = AccountProvider.safeDisplayName(
+      profile['name']?.toString(),
+      email: email,
+      officialEmail: officialEmail,
+      fallback: role == 'admin'
+          ? 'Administrator'
+          : (role == 'teacher' ? 'Faculty Member' : 'Student'),
+    );
+    final avatarUrl = profile['avatar_url']?.toString();
     final teacherId = profile['teacher_id']?.toString() ?? '';
     final studentId = profile['student_id']?.toString() ?? '';
     final adminId = profile['admin_id']?.toString() ?? '';
@@ -453,42 +481,55 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => showUserProfileSheet(context, profileMap: profile),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      UserAvatar(
+                        avatarUrl: avatarUrl,
+                        userId: id,
+                        roleId: displayId,
+                        displayName: name,
+                        radius: 18,
+                        accentColor: roleColor,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: roleColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: roleColor.withOpacity(0.5)),
+                        ),
+                        child: Text(
+                          role.toUpperCase(),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'ID: $displayId',
+                    style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: roleColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: roleColor.withOpacity(0.5)),
-                  ),
-                  child: Text(
-                    role.toUpperCase(),
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: roleColor),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (email.isNotEmpty)
-              Text(
-                email,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-                overflow: TextOverflow.ellipsis,
+                ],
               ),
-            const SizedBox(height: 2),
-            Text(
-              'ID: $displayId',
-              style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
-              overflow: TextOverflow.ellipsis,
             ),
             if (isTeacherRole) ...[
               const SizedBox(height: 8),
@@ -702,69 +743,90 @@ class _AdminVerificationScreenState extends State<AdminVerificationScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => showUserProfileSheet(context, account: u),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Flexible(
-                            child: Text(
+                          UserAvatar(
+                            avatarUrl: u.avatarUrl,
+                            userId: u.id,
+                            displayName: AccountProvider.safeDisplayName(
                               u.name,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              overflow: TextOverflow.ellipsis,
+                              email: u.email,
+                              officialEmail: u.officialEmail,
+                              fallback: u.isAdmin
+                                  ? 'Administrator'
+                                  : (u.isTeacher ? 'Faculty Member' : 'Student'),
+                            ),
+                            radius: 18,
+                            accentColor: u.isAdmin
+                                ? AppColors.accentAmber
+                                : (u.isTeacher ? AppColors.accentCyan : AppColors.primaryLight),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    AccountProvider.safeDisplayName(
+                                      u.name,
+                                      email: u.email,
+                                      officialEmail: u.officialEmail,
+                                      fallback: u.isAdmin
+                                          ? 'Administrator'
+                                          : (u.isTeacher ? 'Faculty Member' : 'Student'),
+                                    ),
+                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isCurrentUser) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryLight.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(isBangla ? 'আপনি' : 'You', style: const TextStyle(fontSize: 10, color: AppColors.primaryLight, fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          if (isCurrentUser) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLight.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(isBangla ? 'আপনি' : 'You', style: const TextStyle(fontSize: 10, color: AppColors.primaryLight, fontWeight: FontWeight.bold)),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: u.isActive ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                          ],
+                            child: Text(
+                              u.isActive ? (isBangla ? 'সক্রিয়' : 'ACTIVE') : (isBangla ? 'স্থগিত' : 'SUSPENDED'),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: u.isActive ? Colors.greenAccent : Colors.redAccent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: u.isActive ? Colors.green.withOpacity(0.12) : Colors.red.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(6),
+                      const SizedBox(height: 6),
+                      Text(
+                        'ID: ${u.isStudent ? u.studentId : u.isTeacher ? u.teacherId : u.adminId}',
+                        style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
                       ),
-                      child: Text(
-                        u.isActive ? (isBangla ? 'সক্রিয়' : 'ACTIVE') : (isBangla ? 'স্থগিত' : 'SUSPENDED'),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: u.isActive ? Colors.greenAccent : Colors.redAccent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.verified, size: 12, color: Colors.greenAccent),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        u.email,
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'ID: ${u.isStudent ? u.studentId : u.isTeacher ? u.teacherId : u.adminId}',
-                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(

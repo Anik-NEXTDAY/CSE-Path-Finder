@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/data/models/teacher_connection.dart';
 import 'package:cse_pathfinder/data/models/teacher_verification.dart';
@@ -7,6 +9,7 @@ import 'package:cse_pathfinder/data/models/app_notification.dart';
 import 'package:cse_pathfinder/data/models/audit_log.dart';
 import 'package:cse_pathfinder/data/services/storage_service.dart';
 import 'package:cse_pathfinder/data/services/supabase_auth_service.dart';
+import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 class AccountProvider extends ChangeNotifier {
   UserAccount? _currentUser;
@@ -241,17 +244,29 @@ class AccountProvider extends ChangeNotifier {
               .maybeSingle();
 
           final existingName = existing?['name']?.toString().trim() ?? '';
-          final shouldUpsert = existing == null || (localUser != null && existingName.isEmpty);
+          final localValidName =
+              (localUser != null && !looksLikeEmail(localUser.name) && localUser.name.trim().isNotEmpty)
+                  ? localUser.name.trim()
+                  : '';
+          final shouldUpsert = existing == null ||
+              existingName.isEmpty ||
+              looksLikeEmail(existingName) ||
+              (localValidName.isNotEmpty && existingName != localValidName);
 
           if (shouldUpsert) {
-            final fallbackName = _resolveDisplayName(
-              profileName: localUser?.name,
-              metadataName: supaUser.userMetadata?['name']?.toString(),
-              email: supaUser.email ?? cleanEmail,
-            );
             final roleToPersist = existing?['role']?.toString().trim().isNotEmpty == true
                 ? existing!['role'].toString()
                 : (localUser?.role.name ?? UserRole.student.name);
+            final roleFallback = roleToPersist == 'admin'
+                ? 'Administrator'
+                : (roleToPersist == 'teacher' ? 'Faculty Member' : 'Student');
+            final fallbackName = _resolveDisplayName(
+              profileName: localValidName,
+              localName: existingName,
+              metadataName: supaUser.userMetadata?['name']?.toString() ??
+                  supaUser.userMetadata?['full_name']?.toString(),
+              fallback: roleFallback,
+            );
             final isVerifiedFlag = existing?['is_verified'] == true ||
                 existing?['verification_status']?.toString() == 'verified' ||
                 (localUser?.verificationStatus == VerificationStatus.verified);
@@ -313,21 +328,101 @@ class AccountProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Returns `true` when [value] appears to be an email address rather than a name.
+  static bool looksLikeEmail(String value) {
+    final trimmed = value.trim();
+    return trimmed.contains('@');
+  }
+
+  /// Returns `true` when [value] looks like a generated Role ID or UUID rather than a name.
+  static bool looksLikeRoleId(String value) {
+    final trimmed = value.trim();
+    if (RegExp(r'^CSE-(STU|TEA|ADM)-[A-Z0-9-]+$', caseSensitive: false)
+        .hasMatch(trimmed)) {
+      return true;
+    }
+    if (RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+      caseSensitive: false,
+    ).hasMatch(trimmed)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Returns `true` when [value] merely repeats the local-part prefix before `@`
+  /// of [email] or [officialEmail] (e.g. `onlinejob00016` from `onlinejob00016@gmail.com`).
+  static bool isEmailLocalPartMatch(
+    String value, {
+    String? email,
+    String? officialEmail,
+  }) {
+    final clean = value.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    for (final e in [email, officialEmail]) {
+      final raw = (e ?? '').trim().toLowerCase();
+      final at = raw.indexOf('@');
+      if (at > 0 && raw.substring(0, at).trim() == clean) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Sanitizes a user display name so email addresses, email prefixes, and
+  /// generated role IDs are never shown in place of a user's real name.
+  static String safeDisplayName(
+    String? rawName, {
+    String fallback = 'CSE User',
+    String? email,
+    String? officialEmail,
+  }) {
+    final trimmed = (rawName ?? '').trim();
+    if (trimmed.isNotEmpty &&
+        !looksLikeEmail(trimmed) &&
+        !looksLikeRoleId(trimmed) &&
+        !isEmailLocalPartMatch(
+          trimmed,
+          email: email,
+          officialEmail: officialEmail,
+        )) {
+      return trimmed;
+    }
+    return fallback;
+  }
+
   static String _resolveDisplayName({
     String? profileName,
+    String? localName,
     String? metadataName,
-    required String email,
+    String? email,
+    String? officialEmail,
+    String fallback = 'CSE User',
   }) {
-    final p = (profileName ?? '').trim();
-    if (p.isNotEmpty) return p;
-    final m = (metadataName ?? '').trim();
-    if (m.isNotEmpty) return m;
-    final clean = email.trim();
-    if (clean.contains('@') && clean.split('@').first.trim().isNotEmpty) {
-      return clean.split('@').first.trim();
+    // Pass 1: Prefer a genuine human name (excluding emails, IDs, and email prefixes)
+    for (final candidate in [profileName, localName, metadataName]) {
+      final trimmed = (candidate ?? '').trim();
+      if (trimmed.isNotEmpty &&
+          !looksLikeEmail(trimmed) &&
+          !looksLikeRoleId(trimmed) &&
+          !isEmailLocalPartMatch(
+            trimmed,
+            email: email,
+            officialEmail: officialEmail,
+          )) {
+        return trimmed;
+      }
     }
-    if (clean.isNotEmpty) return clean;
-    return 'CSE User';
+    // Pass 2: If no non-prefix name exists anywhere, avoid emails/IDs
+    for (final candidate in [metadataName, profileName, localName]) {
+      final trimmed = (candidate ?? '').trim();
+      if (trimmed.isNotEmpty &&
+          !looksLikeEmail(trimmed) &&
+          !looksLikeRoleId(trimmed)) {
+        return trimmed;
+      }
+    }
+    return fallback;
   }
 
   // ── Supabase Admin & Role Sync (Requirement 1) ───────────────────────────────
@@ -358,12 +453,93 @@ class AccountProvider extends ChangeNotifier {
               '')
           .trim()
           .toLowerCase();
+      final dbOfficialEmail = profile?['official_email']?.toString().trim() ?? '';
 
+      UserAccount? cachedLocal;
+      for (final a in _allAccounts) {
+        if (a.id == supaUser.id ||
+            (cleanEmail.isNotEmpty && a.email.trim().toLowerCase() == cleanEmail)) {
+          cachedLocal = a;
+          break;
+        }
+      }
+      if (cachedLocal == null &&
+          _currentUser != null &&
+          (_currentUser!.id == supaUser.id ||
+              (cleanEmail.isNotEmpty &&
+                  _currentUser!.email.trim().toLowerCase() == cleanEmail))) {
+        cachedLocal = _currentUser;
+      }
+
+      final rawRoleStr = profile?['role']?.toString().trim().toLowerCase() ??
+          cachedLocal?.role.name ??
+          'student';
+      final roleFallback = rawRoleStr == 'admin'
+          ? 'Administrator'
+          : (rawRoleStr == 'teacher' ? 'Faculty Member' : 'Student');
+
+      final metadataName = supaUser.userMetadata?['name']?.toString() ??
+          supaUser.userMetadata?['full_name']?.toString();
       final resolvedName = _resolveDisplayName(
         profileName: profile?['name']?.toString(),
-        metadataName: supaUser.userMetadata?['name']?.toString(),
+        localName: cachedLocal?.name,
+        metadataName: metadataName,
         email: cleanEmail,
+        officialEmail: dbOfficialEmail,
+        fallback: roleFallback,
       );
+
+      final dbAvatar = profile?['avatar_url']?.toString().trim() ?? '';
+      final metaAvatar = supaUser.userMetadata?['avatar_url']?.toString().trim() ?? '';
+      final resolvedAvatar = dbAvatar.isNotEmpty
+          ? dbAvatar
+          : (metaAvatar.isNotEmpty ? metaAvatar : cachedLocal?.avatarUrl);
+
+      if (profile != null) {
+        final rawDbName = profile['name']?.toString().trim() ?? '';
+        final dbNameInvalid = rawDbName.isEmpty ||
+            looksLikeEmail(rawDbName) ||
+            looksLikeRoleId(rawDbName) ||
+            isEmailLocalPartMatch(
+              rawDbName,
+              email: cleanEmail,
+              officialEmail: dbOfficialEmail,
+            );
+        final healMap = <String, dynamic>{};
+        if (dbNameInvalid && resolvedName != roleFallback) {
+          healMap['name'] = resolvedName;
+        }
+        if (dbOfficialEmail.isEmpty && cleanEmail.isNotEmpty) {
+          healMap['official_email'] = cleanEmail;
+        }
+        if (healMap.isNotEmpty) {
+          healMap['updated_at'] = DateTime.now().toIso8601String();
+          try {
+            await Supabase.instance.client
+                .from('profiles')
+                .update(healMap)
+                .eq('id', supaUser.id);
+          } catch (_) {}
+          if (healMap.containsKey('name')) {
+            try {
+              final stuId = profile['student_id']?.toString() ?? '';
+              final teaId = profile['teacher_id']?.toString() ?? '';
+              if (stuId.isNotEmpty) {
+                await Supabase.instance.client
+                    .from('teacher_connections')
+                    .update({'student_name': resolvedName})
+                    .eq('student_id', stuId);
+              }
+              if (teaId.isNotEmpty) {
+                await Supabase.instance.client
+                    .from('teacher_connections')
+                    .update({'teacher_name': resolvedName})
+                    .eq('teacher_id', teaId);
+              }
+            } catch (_) {}
+          }
+        }
+      }
 
       if (profile != null) {
         final roleStr = profile['role']?.toString().trim().toLowerCase() ?? 'student';
@@ -398,6 +574,7 @@ class AccountProvider extends ChangeNotifier {
           activeRole: parsedRole,
           name: resolvedName,
           email: cleanEmail,
+          avatarUrl: resolvedAvatar,
           isEmailVerified: true,
           emailVerifiedAt: DateTime.now(),
           studentId: profile['student_id']?.toString() ?? '',
@@ -449,8 +626,14 @@ class AccountProvider extends ChangeNotifier {
           role: existing?.role ?? UserRole.student,
           authorizedRoles: existing?.authorizedRoles ?? [UserRole.student],
           activeRole: existing?.activeRole ?? UserRole.student,
-          name: (existing != null && existing.name.trim().isNotEmpty) ? existing.name : resolvedName,
+          name: (existing != null &&
+                  !looksLikeEmail(existing.name) &&
+                  !looksLikeRoleId(existing.name) &&
+                  existing.name.trim().isNotEmpty)
+              ? existing.name
+              : resolvedName,
           email: cleanEmail,
+          avatarUrl: resolvedAvatar,
           isEmailVerified: true,
           emailVerifiedAt: DateTime.now(),
           studentId: existing?.studentId ?? '',
@@ -946,6 +1129,39 @@ class AccountProvider extends ChangeNotifier {
     _updateAccountInList(_activeAccount);
     await StorageService.saveActiveAccount(_activeAccount);
     await StorageService.saveUserAccounts(_allAccounts);
+
+    if (SupabaseAuthService.isInitialized &&
+        SupabaseAuthService.currentUser != null) {
+      final uid = SupabaseAuthService.currentUser!.id;
+      final updatePayload = <String, dynamic>{
+        'name': _activeAccount.name,
+        'academic_level': _activeAccount.academicLevel,
+        'semester': _activeAccount.semester,
+        'department': _activeAccount.department,
+        'academic_year': _activeAccount.academicYear,
+        'target_career_role': _activeAccount.targetCareerRole,
+        'weekly_study_hours': _activeAccount.weeklyStudyHours,
+        'institution': _activeAccount.studentInstitution,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      try {
+        await Supabase.instance.client
+            .from('profiles')
+            .update(updatePayload)
+            .eq('id', uid);
+      } catch (_) {}
+      if (name != null && name.trim().isNotEmpty) {
+        try {
+          await Supabase.instance.client.auth
+              .updateUser(UserAttributes(data: {'name': name.trim()}));
+        } catch (_) {}
+      }
+    }
+
+    if (name != null && name.trim().isNotEmpty) {
+      await _propagateNameUpdate(_activeAccount);
+    }
+
     notifyListeners();
   }
 
@@ -989,7 +1205,304 @@ class AccountProvider extends ChangeNotifier {
     _updateAccountInList(_activeAccount);
     await StorageService.saveActiveAccount(_activeAccount);
     await StorageService.saveUserAccounts(_allAccounts);
+
+    if (SupabaseAuthService.isInitialized &&
+        SupabaseAuthService.currentUser != null) {
+      final uid = SupabaseAuthService.currentUser!.id;
+      final updatePayload = <String, dynamic>{
+        'name': _activeAccount.name,
+        'designation': _activeAccount.designation,
+        'institution': _activeAccount.institution,
+        'official_email': _activeAccount.officialEmail.isNotEmpty
+            ? _activeAccount.officialEmail
+            : _activeAccount.email,
+        'expertise': _activeAccount.expertise,
+        'qualifications': _activeAccount.qualifications,
+        'bio': _activeAccount.bio,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      try {
+        await Supabase.instance.client
+            .from('profiles')
+            .update(updatePayload)
+            .eq('id', uid);
+      } catch (_) {}
+      if (name != null && name.trim().isNotEmpty) {
+        try {
+          await Supabase.instance.client.auth
+              .updateUser(UserAttributes(data: {'name': name.trim()}));
+        } catch (_) {}
+      }
+    }
+
+    if (name != null && name.trim().isNotEmpty) {
+      await _propagateNameUpdate(_activeAccount);
+    }
+
     notifyListeners();
+  }
+
+  /// Updates the active user's Administrator profile fields and propagates name changes.
+  Future<void> updateAdminProfile({
+    String? name,
+    String? designation,
+    String? institution,
+  }) async {
+    if (name != null && name.trim().isNotEmpty) {
+      _activeAccount.name = name.trim();
+    }
+    if (designation != null) {
+      _activeAccount.adminDesignation = designation.trim();
+      _activeAccount.designation = designation.trim();
+    }
+    if (institution != null) {
+      _activeAccount.institution = institution.trim();
+    }
+
+    _updateAccountInList(_activeAccount);
+    await StorageService.saveActiveAccount(_activeAccount);
+    await StorageService.saveUserAccounts(_allAccounts);
+
+    if (SupabaseAuthService.isInitialized &&
+        SupabaseAuthService.currentUser != null) {
+      final uid = SupabaseAuthService.currentUser!.id;
+      try {
+        await Supabase.instance.client.from('profiles').update({
+          'name': _activeAccount.name,
+          'designation': _activeAccount.adminDesignation,
+          'institution': _activeAccount.institution,
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', uid);
+      } catch (_) {}
+      if (name != null && name.trim().isNotEmpty) {
+        try {
+          await Supabase.instance.client.auth
+              .updateUser(UserAttributes(data: {'name': name.trim()}));
+        } catch (_) {}
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Uploads/updates or removes the active user's profile picture across
+  /// local storage, Supabase Storage, Auth metadata, and `public.profiles`.
+  Future<String?> updateUserAvatar({
+    String? filePath,
+    bool remove = false,
+  }) async {
+    String? finalPath;
+
+    if (!remove && filePath != null && filePath.trim().isNotEmpty) {
+      final sourceFile = File(filePath);
+      if (await sourceFile.exists()) {
+        // Always persist a local copy so avatars load offline/in tests cleanly
+        try {
+          final appDocs = await getApplicationDocumentsDirectory();
+          final avatarsDir = Directory('${appDocs.path}/avatars');
+          if (!await avatarsDir.exists()) {
+            await avatarsDir.create(recursive: true);
+          }
+          final ext = SupabaseStorageService.extractExtension(filePath);
+          final safeExt = ext.isNotEmpty ? ext : 'jpg';
+          final localCopy = File(
+            '${avatarsDir.path}/${_activeAccount.id}_${DateTime.now().millisecondsSinceEpoch}.$safeExt',
+          );
+          await sourceFile.copy(localCopy.path);
+          finalPath = localCopy.path;
+        } catch (_) {
+          finalPath = sourceFile.path;
+        }
+
+        // Upload to Supabase Storage `assignments` bucket under `<uid>/avatars/...`
+        if (SupabaseAuthService.isInitialized &&
+            SupabaseAuthService.currentUser != null) {
+          try {
+            final uid = SupabaseAuthService.currentUser!.id;
+            final uploadedStoragePath = await SupabaseStorageService.uploadFile(
+              file: sourceFile,
+              userId: uid,
+              category: 'avatars',
+            );
+            finalPath = uploadedStoragePath;
+          } catch (e) {
+            debugPrint('Avatar upload to Supabase Storage error: $e');
+          }
+        }
+      }
+    }
+
+    _activeAccount.avatarUrl = remove ? null : finalPath;
+    _updateAccountInList(_activeAccount);
+    await StorageService.saveActiveAccount(_activeAccount);
+    await StorageService.saveUserAccounts(_allAccounts);
+
+    if (SupabaseAuthService.isInitialized &&
+        SupabaseAuthService.currentUser != null) {
+      final uid = SupabaseAuthService.currentUser!.id;
+      try {
+        await Supabase.instance.client.auth.updateUser(
+          UserAttributes(data: {'avatar_url': finalPath ?? ''}),
+        );
+      } catch (_) {}
+      try {
+        await Supabase.instance.client.from('profiles').update({
+          'avatar_url': finalPath,
+          'updated_at': DateTime.now().toIso8601String(),
+        }).eq('id', uid);
+      } catch (_) {}
+    }
+
+    notifyListeners();
+    return finalPath;
+  }
+
+  Future<void> _propagateNameUpdate(UserAccount user) async {
+    final safeName = safeDisplayName(user.name, fallback: '');
+    if (safeName.isEmpty) return;
+
+    bool connUpdated = false;
+    for (var i = 0; i < _connections.length; i++) {
+      final c = _connections[i];
+      final matchStu = user.studentId.isNotEmpty && c.studentId == user.studentId;
+      final matchTea = user.teacherId.isNotEmpty && c.teacherId == user.teacherId;
+      if (matchStu || matchTea) {
+        _connections[i] = TeacherConnection(
+          id: c.id,
+          studentId: c.studentId,
+          studentName: matchStu ? safeName : c.studentName,
+          studentEmail: c.studentEmail,
+          studentAcademicLevel: c.studentAcademicLevel,
+          studentAvatarUrl: matchStu ? user.avatarUrl : c.studentAvatarUrl,
+          teacherId: c.teacherId,
+          teacherName: matchTea ? safeName : c.teacherName,
+          teacherDesignation: c.teacherDesignation,
+          teacherInstitution: c.teacherInstitution,
+          teacherIsVerified: c.teacherIsVerified,
+          teacherAvatarUrl: matchTea ? user.avatarUrl : c.teacherAvatarUrl,
+          status: c.status,
+          introNote: c.introNote,
+          createdAt: c.createdAt,
+          respondedAt: c.respondedAt,
+        );
+        connUpdated = true;
+      }
+    }
+    if (connUpdated) {
+      await StorageService.saveTeacherConnections(_connections);
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      try {
+        if (user.studentId.isNotEmpty) {
+          await Supabase.instance.client
+              .from('teacher_connections')
+              .update({'student_name': safeName})
+              .eq('student_id', user.studentId);
+        }
+        if (user.teacherId.isNotEmpty) {
+          await Supabase.instance.client
+              .from('teacher_connections')
+              .update({'teacher_name': safeName})
+              .eq('teacher_id', user.teacherId);
+        }
+      } catch (_) {}
+    }
+  }
+
+  /// Resolves an avatar path/URL for [roleId] or [userId] from known accounts/connections.
+  String? findAvatarFor({String? roleId, String? userId}) {
+    final cleanUid = (userId ?? '').trim();
+    final cleanRoleId = (roleId ?? '').trim().toUpperCase();
+
+    if (_currentUser != null) {
+      if ((cleanUid.isNotEmpty && _currentUser!.id == cleanUid) ||
+          (cleanRoleId.isNotEmpty &&
+              (_currentUser!.studentId.toUpperCase() == cleanRoleId ||
+                  _currentUser!.teacherId.toUpperCase() == cleanRoleId ||
+                  _currentUser!.adminId.toUpperCase() == cleanRoleId))) {
+        if ((_currentUser!.avatarUrl ?? '').isNotEmpty) {
+          return _currentUser!.avatarUrl;
+        }
+      }
+    }
+
+    for (final a in _allAccounts) {
+      if ((cleanUid.isNotEmpty && a.id == cleanUid) ||
+          (cleanRoleId.isNotEmpty &&
+              (a.studentId.toUpperCase() == cleanRoleId ||
+                  a.teacherId.toUpperCase() == cleanRoleId ||
+                  a.adminId.toUpperCase() == cleanRoleId))) {
+        if ((a.avatarUrl ?? '').isNotEmpty) return a.avatarUrl;
+      }
+    }
+
+    for (final c in _connections) {
+      if (cleanRoleId.isNotEmpty && c.studentId.toUpperCase() == cleanRoleId) {
+        if ((c.studentAvatarUrl ?? '').isNotEmpty) return c.studentAvatarUrl;
+      }
+      if (cleanRoleId.isNotEmpty && c.teacherId.toUpperCase() == cleanRoleId) {
+        if ((c.teacherAvatarUrl ?? '').isNotEmpty) return c.teacherAvatarUrl;
+      }
+    }
+    return null;
+  }
+
+  /// Resolves a student's real display name from known accounts/connections
+  /// so stale IDs or email prefixes never appear in assignments or history.
+  String resolveStudentDisplayName(
+    String studentId, {
+    String? candidateName,
+  }) {
+    final cleanId = studentId.trim().toUpperCase();
+    for (final a in _allAccounts) {
+      if (cleanId.isNotEmpty && a.studentId.toUpperCase() == cleanId) {
+        final real = safeDisplayName(
+          a.name,
+          email: a.email,
+          officialEmail: a.officialEmail,
+          fallback: '',
+        );
+        if (real.isNotEmpty) return real;
+      }
+    }
+    for (final c in _connections) {
+      if (cleanId.isNotEmpty && c.studentId.toUpperCase() == cleanId) {
+        final real = safeDisplayName(
+          c.studentName,
+          email: c.studentEmail,
+          fallback: '',
+        );
+        if (real.isNotEmpty) return real;
+      }
+    }
+    return safeDisplayName(candidateName, fallback: 'Student');
+  }
+
+  /// Resolves a teacher's real display name from known accounts/connections.
+  String resolveTeacherDisplayName(
+    String teacherId, {
+    String? candidateName,
+  }) {
+    final cleanId = teacherId.trim().toUpperCase();
+    for (final a in _allAccounts) {
+      if (cleanId.isNotEmpty && a.teacherId.toUpperCase() == cleanId) {
+        final real = safeDisplayName(
+          a.name,
+          email: a.email,
+          officialEmail: a.officialEmail,
+          fallback: '',
+        );
+        if (real.isNotEmpty) return real;
+      }
+    }
+    for (final c in _connections) {
+      if (cleanId.isNotEmpty && c.teacherId.toUpperCase() == cleanId) {
+        final real = safeDisplayName(c.teacherName, fallback: '');
+        if (real.isNotEmpty) return real;
+      }
+    }
+    return safeDisplayName(candidateName, fallback: 'Faculty Member');
   }
 
   void _updateAccountInList(UserAccount account) {
@@ -1166,37 +1679,9 @@ class AccountProvider extends ChangeNotifier {
           .maybeSingle();
       if (row == null) return null;
 
-      final roleStr = row['role']?.toString().toLowerCase() ?? 'teacher';
-      final parsedRole = UserRole.values.firstWhere(
-        (r) => r.name == roleStr,
-        orElse: () => UserRole.teacher,
-      );
-      final isVerified = row['is_verified'] == true ||
-          row['verification_status']?.toString().toLowerCase() == 'verified';
-      final teacher = UserAccount(
-        id: row['id']?.toString() ?? '',
-        role: parsedRole,
-        authorizedRoles: parsedRole == UserRole.admin
-            ? [UserRole.admin, UserRole.teacher]
-            : [UserRole.teacher],
-        activeRole: UserRole.teacher,
-        name: row['name']?.toString() ?? 'Faculty Member',
-        email: (row['official_email']?.toString().trim().isNotEmpty ?? false)
-            ? row['official_email'].toString().trim()
-            : (row['email']?.toString().trim() ?? ''),
-        studentId: row['student_id']?.toString() ?? '',
-        teacherId: row['teacher_id']?.toString() ?? cleanId,
-        designation: row['designation']?.toString() ?? 'Faculty Member',
-        institution: row['institution']?.toString() ?? 'Department of CSE',
-        officialEmail: row['official_email']?.toString() ?? '',
-        expertise: row['expertise'] is List
-            ? List<String>.from(row['expertise'])
-            : ['Computer Science'],
-        bio: row['bio']?.toString() ?? '',
-        verificationStatus: isVerified
-            ? VerificationStatus.verified
-            : VerificationStatus.notVerified,
-      );
+        final teacher = userFromProfileMap(row);
+        teacher.activeRole = UserRole.teacher;
+        if (teacher.teacherId.isEmpty) teacher.teacherId = cleanId;
 
       final idx = _allAccounts.indexWhere((a) => a.id == teacher.id);
       if (idx == -1) {
@@ -1225,8 +1710,36 @@ class AccountProvider extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
+      final rawRows = List<Map<String, dynamic>>.from(rows);
+      final Map<String, Map<String, dynamic>> profileByStudentId = {};
+      final Map<String, Map<String, dynamic>> profileByTeacherId = {};
+
+      // Enrich connections from live `profiles` so real names, avatars,
+      // designations, institutions, and verification badges stay accurate.
+      try {
+        final profileRows = await Supabase.instance.client
+            .from('profiles')
+            .select();
+        for (final p in List<Map<String, dynamic>>.from(profileRows)) {
+          final stuId = p['student_id']?.toString().trim().toUpperCase() ?? '';
+          final teaId = p['teacher_id']?.toString().trim().toUpperCase() ?? '';
+          if (stuId.isNotEmpty) profileByStudentId[stuId] = p;
+          if (teaId.isNotEmpty) profileByTeacherId[teaId] = p;
+
+          final converted = userFromProfileMap(p);
+          if (converted.id.isNotEmpty && converted.id != supaUser.id) {
+            final idx = _allAccounts.indexWhere((a) => a.id == converted.id);
+            if (idx == -1) {
+              _allAccounts.add(converted);
+            } else {
+              _allAccounts[idx] = converted;
+            }
+          }
+        }
+      } catch (_) {}
+
       final synced = <TeacherConnection>[];
-      for (final r in List<Map<String, dynamic>>.from(rows)) {
+      for (final r in rawRows) {
         final rawStatus = (r['status']?.toString().toLowerCase() ?? 'pending');
         final status = rawStatus == 'connected' || rawStatus == 'accepted'
             ? ConnectionStatus.accepted
@@ -1234,18 +1747,53 @@ class AccountProvider extends ChangeNotifier {
                 ? ConnectionStatus.rejected
                 : ConnectionStatus.pending;
 
+        final stuId = r['student_id']?.toString() ?? '';
+        final teaId = r['teacher_id']?.toString() ?? '';
+        final stuProf = profileByStudentId[stuId.trim().toUpperCase()];
+        final teaProf = profileByTeacherId[teaId.trim().toUpperCase()];
+
+        final stuEmail = stuProf?['official_email']?.toString().trim() ?? '';
+        final teaEmail = teaProf?['official_email']?.toString().trim() ?? '';
+
+        final resolvedStudentName = _resolveDisplayName(
+          profileName: stuProf?['name']?.toString(),
+          localName: r['student_name']?.toString(),
+          email: stuEmail,
+          fallback: 'Student',
+        );
+        final resolvedTeacherName = _resolveDisplayName(
+          profileName: teaProf?['name']?.toString(),
+          localName: r['teacher_name']?.toString(),
+          email: teaEmail,
+          fallback: 'Faculty Member',
+        );
+
+        final teaVerified = teaProf?['is_verified'] == true ||
+            teaProf?['verification_status']?.toString().toLowerCase() == 'verified';
+        final stuLevel = stuProf?['academic_level']?.toString().trim() ?? '';
+        final stuSem = stuProf?['semester'];
+        final formattedStuLevel = stuLevel.isNotEmpty
+            ? (stuSem != null ? '$stuLevel (Sem $stuSem)' : stuLevel)
+            : '';
+
         synced.add(
           TeacherConnection(
             id: r['id']?.toString() ?? '',
-            studentId: r['student_id']?.toString() ?? '',
-            studentName: r['student_name']?.toString() ?? '',
-            studentEmail: '',
-            studentAcademicLevel: '',
-            teacherId: r['teacher_id']?.toString() ?? '',
-            teacherName: r['teacher_name']?.toString() ?? '',
-            teacherDesignation: 'Faculty Member',
-            teacherInstitution: 'Department of CSE',
-            teacherIsVerified: false,
+            studentId: stuId,
+            studentName: resolvedStudentName,
+            studentEmail: stuEmail,
+            studentAcademicLevel: formattedStuLevel,
+            studentAvatarUrl: stuProf?['avatar_url']?.toString(),
+            teacherId: teaId,
+            teacherName: resolvedTeacherName,
+            teacherDesignation: (teaProf?['designation']?.toString().trim().isNotEmpty ?? false)
+                ? teaProf!['designation'].toString().trim()
+                : 'Faculty Member',
+            teacherInstitution: (teaProf?['institution']?.toString().trim().isNotEmpty ?? false)
+                ? teaProf!['institution'].toString().trim()
+                : 'Department of CSE',
+            teacherIsVerified: teaVerified,
+            teacherAvatarUrl: teaProf?['avatar_url']?.toString(),
             status: status,
             introNote: r['intro_note']?.toString() ?? '',
             createdAt: r['created_at'] != null
@@ -1260,6 +1808,7 @@ class AccountProvider extends ChangeNotifier {
 
       _connections = synced;
       await StorageService.saveTeacherConnections(_connections);
+      await StorageService.saveUserAccounts(_allAccounts);
       notifyListeners();
     } catch (e) {
       debugPrint('syncConnectionsFromSupabase error: $e');
@@ -1286,14 +1835,16 @@ class AccountProvider extends ChangeNotifier {
     final newConn = TeacherConnection(
       id: 'conn_${DateTime.now().millisecondsSinceEpoch}',
       studentId: _activeAccount.studentId,
-      studentName: _activeAccount.name,
+      studentName: safeDisplayName(_activeAccount.name, fallback: 'Student'),
       studentEmail: _activeAccount.email,
       studentAcademicLevel: '${_activeAccount.academicLevel} (Sem ${_activeAccount.semester})',
+      studentAvatarUrl: _activeAccount.avatarUrl,
       teacherId: teacher.teacherId,
-      teacherName: teacher.name,
+      teacherName: safeDisplayName(teacher.name, fallback: 'Faculty Member'),
       teacherDesignation: teacher.designation,
       teacherInstitution: teacher.institution,
       teacherIsVerified: teacher.isVerifiedTeacher,
+      teacherAvatarUrl: teacher.avatarUrl,
       status: ConnectionStatus.pending,
       introNote: introNote,
       createdAt: DateTime.now(),
@@ -1597,6 +2148,211 @@ class AccountProvider extends ChangeNotifier {
     return _notifications
         .where((n) => n.recipientId == currentId || (isAdmin && n.recipientId == 'admin'))
         .toList();
+  }
+
+  /// Converts a Supabase `profiles` map into a sanitized [UserAccount].
+  UserAccount userFromProfileMap(Map<String, dynamic> row) {
+    final roleStr = row['role']?.toString().trim().toLowerCase() ?? 'student';
+    final parsedRole = UserRole.values.firstWhere(
+      (r) => r.name == roleStr,
+      orElse: () => UserRole.student,
+    );
+    final roleFallback = parsedRole == UserRole.admin
+        ? 'Administrator'
+        : (parsedRole == UserRole.teacher ? 'Faculty Member' : 'Student');
+    final rawEmail = row['email']?.toString().trim() ?? '';
+    final officialEmail = row['official_email']?.toString().trim() ?? '';
+    final effectiveEmail = rawEmail.isNotEmpty ? rawEmail : officialEmail;
+    final isVerified = row['is_verified'] == true ||
+        row['verification_status']?.toString().toLowerCase() == 'verified';
+    final verifStatus = isVerified
+        ? VerificationStatus.verified
+        : VerificationStatus.values.firstWhere(
+            (v) => v.name == row['verification_status']?.toString(),
+            orElse: () => VerificationStatus.notVerified,
+          );
+    final authorized = <UserRole>[parsedRole];
+    if (parsedRole == UserRole.admin && !authorized.contains(UserRole.teacher)) {
+      authorized.add(UserRole.teacher);
+    }
+
+    return UserAccount(
+      id: row['id']?.toString() ?? '',
+      role: parsedRole,
+      authorizedRoles: authorized,
+      activeRole: parsedRole,
+      name: safeDisplayName(
+        row['name']?.toString(),
+        fallback: roleFallback,
+        email: effectiveEmail,
+        officialEmail: officialEmail,
+      ),
+      email: effectiveEmail,
+      avatarUrl: row['avatar_url']?.toString(),
+      isEmailVerified: true,
+      studentId: row['student_id']?.toString() ?? '',
+      teacherId: row['teacher_id']?.toString() ?? '',
+      adminId: row['admin_id']?.toString() ?? '',
+      academicLevel: row['academic_level']?.toString() ?? '1st Year CSE',
+      semester: row['semester'] is int
+          ? row['semester'] as int
+          : int.tryParse(row['semester']?.toString() ?? '') ?? 1,
+      department: row['department']?.toString() ??
+          'Department of Computer Science & Engineering',
+      academicYear: row['academic_year']?.toString() ?? '2025-2026',
+      targetCareerRole:
+          row['target_career_role']?.toString() ?? 'Software Engineer',
+      weeklyStudyHours: row['weekly_study_hours'] is int
+          ? row['weekly_study_hours'] as int
+          : int.tryParse(row['weekly_study_hours']?.toString() ?? '') ?? 15,
+      institution: row['institution']?.toString() ?? 'Department of CSE',
+      studentInstitution:
+          row['institution']?.toString() ?? 'Department of CSE',
+      designation: row['designation']?.toString() ?? '',
+      adminDesignation: row['designation']?.toString() ?? '',
+      officialEmail:
+          officialEmail.isNotEmpty ? officialEmail : effectiveEmail,
+      expertise: row['expertise'] is List
+          ? List<String>.from(row['expertise'])
+          : const ['Computer Science'],
+      qualifications:
+          row['qualifications']?.toString() ?? 'B.Sc / M.Sc in CSE',
+      bio: row['bio']?.toString() ?? '',
+      verificationStatus: verifStatus,
+      isActive: row['is_active'] != false,
+    );
+  }
+
+  /// Looks up a Student, Teacher, or Admin profile by [userId], [roleId], or
+  /// [email] from local cache first and live Supabase `profiles` when connected.
+  Future<UserAccount?> lookupUserProfileAsync({
+    String? userId,
+    String? roleId,
+    String? email,
+    UserRole? expectedRole,
+  }) async {
+    final cleanUid = (userId ?? '').trim();
+    final cleanRoleId = (roleId ?? '').trim().toUpperCase();
+    final cleanEmail = (email ?? '').trim().toLowerCase();
+
+    UserAccount? localMatch;
+    for (final a in _allAccounts) {
+      if (cleanUid.isNotEmpty && a.id == cleanUid) {
+        localMatch = a;
+        break;
+      }
+      if (cleanRoleId.isNotEmpty &&
+          (a.studentId.toUpperCase() == cleanRoleId ||
+              a.teacherId.toUpperCase() == cleanRoleId ||
+              a.adminId.toUpperCase() == cleanRoleId)) {
+        localMatch = a;
+        break;
+      }
+      if (cleanEmail.isNotEmpty &&
+          a.email.trim().toLowerCase() == cleanEmail) {
+        localMatch = a;
+        break;
+      }
+    }
+
+    if (!SupabaseAuthService.isInitialized) return localMatch;
+
+    try {
+      Map<String, dynamic>? row;
+      if (cleanUid.contains('-')) {
+        row = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', cleanUid)
+            .maybeSingle();
+      }
+      if (row == null && cleanRoleId.isNotEmpty) {
+        if (cleanRoleId.startsWith('CSE-TEA') ||
+            expectedRole == UserRole.teacher) {
+          row = await Supabase.instance.client
+              .from('profiles')
+              .select()
+              .ilike('teacher_id', cleanRoleId)
+              .maybeSingle();
+        }
+        if (row == null &&
+            (cleanRoleId.startsWith('CSE-STU') ||
+                expectedRole == UserRole.student)) {
+          row = await Supabase.instance.client
+              .from('profiles')
+              .select()
+              .ilike('student_id', cleanRoleId)
+              .maybeSingle();
+        }
+        if (row == null &&
+            (cleanRoleId.startsWith('CSE-ADM') ||
+                expectedRole == UserRole.admin)) {
+          row = await Supabase.instance.client
+              .from('profiles')
+              .select()
+              .ilike('admin_id', cleanRoleId)
+              .maybeSingle();
+        }
+        row ??= await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .or('teacher_id.ilike.$cleanRoleId,student_id.ilike.$cleanRoleId,admin_id.ilike.$cleanRoleId')
+            .maybeSingle();
+      }
+      if (row == null && cleanEmail.isNotEmpty) {
+        row = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .ilike('official_email', cleanEmail)
+            .maybeSingle();
+      }
+
+      if (row != null) {
+        final fetched = userFromProfileMap(row);
+        final idx = _allAccounts.indexWhere((a) => a.id == fetched.id);
+        if (idx == -1) {
+          _allAccounts.add(fetched);
+        } else {
+          _allAccounts[idx] = fetched;
+        }
+        return fetched;
+      }
+    } catch (e) {
+      debugPrint('lookupUserProfileAsync error: $e');
+    }
+
+    return localMatch;
+  }
+
+  /// Fetches Administrator profiles so Teachers can inspect Admin profiles.
+  Future<List<UserAccount>> fetchAdminsAsync() async {
+    final byKey = <String, UserAccount>{};
+    for (final u in _allAccounts) {
+      if (u.canAccessAdmin) {
+        final key = u.id.isNotEmpty ? u.id : u.email.trim().toLowerCase();
+        byKey[key] = u;
+      }
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      try {
+        final rows = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('role', 'admin')
+            .order('created_at', ascending: false);
+        for (final row in List<Map<String, dynamic>>.from(rows)) {
+          final admin = userFromProfileMap(row);
+          final key =
+              admin.id.isNotEmpty ? admin.id : admin.email.trim().toLowerCase();
+          byKey[key] = admin;
+        }
+      } catch (e) {
+        debugPrint('fetchAdminsAsync error: $e');
+      }
+    }
+
+    return byKey.values.toList();
   }
 
   int get unreadNotificationCount {

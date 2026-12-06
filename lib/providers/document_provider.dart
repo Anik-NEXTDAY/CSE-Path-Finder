@@ -79,8 +79,60 @@ class DocumentProvider extends ChangeNotifier {
           .select()
           .order('created_at', ascending: false);
 
+      final rawRows = List<Map<String, dynamic>>.from(rows);
+      final Map<String, Map<String, dynamic>> profileByRoleId = {};
+      try {
+        final profileRows = await Supabase.instance.client
+            .from('profiles')
+            .select('student_id, teacher_id, admin_id, name, official_email');
+        for (final p in List<Map<String, dynamic>>.from(profileRows)) {
+          for (final key in ['student_id', 'teacher_id', 'admin_id']) {
+            final val = p[key]?.toString().trim().toUpperCase() ?? '';
+            if (val.isNotEmpty) profileByRoleId[val] = p;
+          }
+        }
+      } catch (_) {}
+
       final synced = <DocumentModel>[];
-      for (final r in List<Map<String, dynamic>>.from(rows)) {
+      for (final r in rawRows) {
+        final senderRole = UserRole.values.firstWhere(
+          (role) => role.name == r['sender_role']?.toString(),
+          orElse: () => UserRole.student,
+        );
+        final recipientRole = UserRole.values.firstWhere(
+          (role) => role.name == r['recipient_role']?.toString(),
+          orElse: () => UserRole.student,
+        );
+        final senderId = r['sender_id']?.toString() ?? '';
+        final recipientId = r['recipient_id']?.toString() ?? 'ALL';
+        final senderProf = profileByRoleId[senderId.trim().toUpperCase()];
+        final recipProf = recipientId == 'ALL'
+            ? null
+            : profileByRoleId[recipientId.trim().toUpperCase()];
+
+        final resolvedSenderName = AccountProvider.safeDisplayName(
+          senderProf?['name']?.toString(),
+          email: senderProf?['official_email']?.toString(),
+          fallback: AccountProvider.safeDisplayName(
+            r['sender_name']?.toString(),
+            fallback: senderRole == UserRole.teacher
+                ? 'Faculty Member'
+                : (senderRole == UserRole.admin ? 'Administrator' : 'Student'),
+          ),
+        );
+        final resolvedRecipName = recipientId == 'ALL'
+            ? (r['recipient_name']?.toString() ?? 'All Students')
+            : AccountProvider.safeDisplayName(
+                recipProf?['name']?.toString(),
+                email: recipProf?['official_email']?.toString(),
+                fallback: AccountProvider.safeDisplayName(
+                  r['recipient_name']?.toString(),
+                  fallback: recipientRole == UserRole.teacher
+                      ? 'Faculty Member'
+                      : (recipientRole == UserRole.admin ? 'Administrator' : 'Student'),
+                ),
+              );
+
         synced.add(
           DocumentModel(
             id: r['id']?.toString() ?? '',
@@ -91,18 +143,12 @@ class DocumentProvider extends ChangeNotifier {
             fileSizeBytes: (r['file_size_bytes'] is int)
                 ? r['file_size_bytes'] as int
                 : int.tryParse(r['file_size_bytes']?.toString() ?? '0') ?? 0,
-            senderId: r['sender_id']?.toString() ?? '',
-            senderName: r['sender_name']?.toString() ?? '',
-            senderRole: UserRole.values.firstWhere(
-              (role) => role.name == r['sender_role']?.toString(),
-              orElse: () => UserRole.student,
-            ),
-            recipientId: r['recipient_id']?.toString() ?? 'ALL',
-            recipientName: r['recipient_name']?.toString() ?? 'All Students',
-            recipientRole: UserRole.values.firstWhere(
-              (role) => role.name == r['recipient_role']?.toString(),
-              orElse: () => UserRole.student,
-            ),
+            senderId: senderId,
+            senderName: resolvedSenderName,
+            senderRole: senderRole,
+            recipientId: recipientId,
+            recipientName: resolvedRecipName,
+            recipientRole: recipientRole,
             category: DocumentCategory.values.firstWhere(
               (c) => c.name == r['category']?.toString(),
               orElse: () => DocumentCategory.generalDocument,

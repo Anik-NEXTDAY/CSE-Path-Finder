@@ -7,6 +7,8 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/account_provider.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/language_switcher_button.dart';
+import '../widgets/user_avatar.dart';
+import '../widgets/user_profile_viewer_sheet.dart';
 import '../widgets/verified_faculty_badge.dart';
 import 'splash_onboarding_screen.dart';
 import 'home/home_dashboard_tab.dart';
@@ -154,9 +156,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   ) {
     final displayName = currentUser == null
         ? ''
-        : (currentUser.name.trim().isNotEmpty
-            ? currentUser.name.trim()
-            : (currentUser.email.contains('@') ? currentUser.email.split('@').first : 'CSE User'));
+        : AccountProvider.safeDisplayName(
+            currentUser.name,
+            email: currentUser.email,
+            officialEmail: currentUser.officialEmail,
+            fallback: isAdmin
+                ? 'Administrator'
+                : (isTeacher ? 'Faculty Member' : 'Student'),
+          );
 
     return Drawer(
       child: ListView(
@@ -211,72 +218,88 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       ),
                     ],
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const AppLogo(size: 40),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              displayName,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (!isAdmin && isTeacher && currentUser.isVerifiedTeacher) ...[
-                            const SizedBox(width: 6),
-                            VerifiedFacultyBadge(showLabel: false, institution: currentUser.institution),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      if (isAdmin)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentAmber.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.accentAmber, width: 1.2),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.shield_outlined, size: 12, color: AppColors.accentAmber),
-                              SizedBox(width: 4),
-                              Text(
-                                'Administrator',
-                                style: TextStyle(
-                                  color: AppColors.accentAmber,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        Text(
-                          isTeacher
-                              ? (currentUser.teacherId.isNotEmpty ? currentUser.teacherId : 'Teacher')
-                              : (currentUser.studentId.isNotEmpty ? currentUser.studentId : 'Student'),
-                          style: const TextStyle(color: AppColors.accentCyan, fontSize: 11, fontWeight: FontWeight.bold),
-                          overflow: TextOverflow.ellipsis,
+                : InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      showUserProfileSheet(context, account: currentUser);
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        UserAvatar(
+                          avatarUrl: currentUser.avatarUrl,
+                          displayName: displayName,
+                          radius: 20,
+                          accentColor: isAdmin
+                              ? AppColors.accentAmber
+                              : (isTeacher ? AppColors.accentCyan : AppColors.primaryLight),
                         ),
-                      Text(
-                        currentUser.email,
-                        style: const TextStyle(color: Colors.white60, fontSize: 11),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                displayName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (!isAdmin && isTeacher && currentUser.isVerifiedTeacher) ...[
+                              const SizedBox(width: 6),
+                              VerifiedFacultyBadge(showLabel: false, institution: currentUser.institution),
+                            ],
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 16, color: Colors.white54),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        if (isAdmin)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentAmber.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.accentAmber, width: 1.2),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.shield_outlined, size: 12, color: AppColors.accentAmber),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    currentUser.adminId.isNotEmpty
+                                        ? 'Admin • ${currentUser.adminId}'
+                                        : 'Administrator',
+                                    style: const TextStyle(
+                                      color: AppColors.accentAmber,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.4,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Text(
+                            isTeacher
+                                ? (currentUser.teacherId.isNotEmpty ? currentUser.teacherId : 'Teacher')
+                                : (currentUser.studentId.isNotEmpty ? currentUser.studentId : 'Student'),
+                            style: const TextStyle(color: AppColors.accentCyan, fontSize: 11, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
                   ),
           ),
           if (isAdmin) ...[

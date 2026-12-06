@@ -11,6 +11,7 @@ import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/document_provider.dart';
 import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
@@ -395,15 +396,67 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${isBangla ? "প্রেরক" : "From"}: ${doc.senderName}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                        overflow: TextOverflow.ellipsis,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: doc.senderId.isEmpty
+                            ? null
+                            : () => showUserProfileSheet(
+                                  context,
+                                  roleId: doc.senderId,
+                                  fallbackName: doc.senderRole == UserRole.teacher
+                                      ? Provider.of<AccountProvider>(context, listen: false)
+                                          .resolveTeacherDisplayName(doc.senderId, candidateName: doc.senderName)
+                                      : Provider.of<AccountProvider>(context, listen: false)
+                                          .resolveStudentDisplayName(doc.senderId, candidateName: doc.senderName),
+                                  fallbackRole: doc.senderRole,
+                                  fallbackInstitution: doc.institution,
+                                  fallbackDepartment: doc.department,
+                                ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.person_outline, size: 13, color: AppColors.accentCyan),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '${isBangla ? "প্রেরক" : "From"}: ${doc.senderRole == UserRole.teacher ? Provider.of<AccountProvider>(context, listen: false).resolveTeacherDisplayName(doc.senderId, candidateName: doc.senderName) : Provider.of<AccountProvider>(context, listen: false).resolveStudentDisplayName(doc.senderId, candidateName: doc.senderName)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.accentCyan,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Text(
-                        '${isBangla ? "প্রাপক" : "To"}: ${doc.recipientName}',
-                        style: TextStyle(fontSize: 11, color: theme.textTheme.bodySmall?.color),
-                        overflow: TextOverflow.ellipsis,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: (doc.recipientId.isEmpty || doc.recipientId == 'ALL')
+                            ? null
+                            : () => showUserProfileSheet(
+                                  context,
+                                  roleId: doc.recipientId,
+                                  fallbackName: doc.recipientRole == UserRole.teacher
+                                      ? Provider.of<AccountProvider>(context, listen: false)
+                                          .resolveTeacherDisplayName(doc.recipientId, candidateName: doc.recipientName)
+                                      : Provider.of<AccountProvider>(context, listen: false)
+                                          .resolveStudentDisplayName(doc.recipientId, candidateName: doc.recipientName),
+                                  fallbackRole: doc.recipientRole,
+                                  fallbackInstitution: doc.institution,
+                                  fallbackDepartment: doc.department,
+                                ),
+                        child: Text(
+                          '${isBangla ? "প্রাপক" : "To"}: ${doc.recipientId == 'ALL' ? doc.recipientName : (doc.recipientRole == UserRole.teacher ? Provider.of<AccountProvider>(context, listen: false).resolveTeacherDisplayName(doc.recipientId, candidateName: doc.recipientName) : Provider.of<AccountProvider>(context, listen: false).resolveStudentDisplayName(doc.recipientId, candidateName: doc.recipientName))}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: doc.recipientId == 'ALL'
+                                ? theme.textTheme.bodySmall?.color
+                                : AppColors.primaryLight,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),

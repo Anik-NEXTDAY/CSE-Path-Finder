@@ -14,6 +14,7 @@ import '../global_bd/scholarship_detail_screen.dart';
 import '../global_bd/gov_facility_detail_screen.dart';
 import '../profile/profile_settings_screen.dart';
 import '../../widgets/language_switcher_button.dart';
+import '../../widgets/user_avatar.dart';
 import 'personalized_roadmap_screen.dart';
 import 'portfolio_builder_screen.dart';
 import 'ai_mentor_screen.dart';
@@ -130,13 +131,15 @@ class JourneyTab extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.primaryLight.withOpacity(0.2),
-                    child: Text(
-                      userAccount.name.isNotEmpty ? userAccount.name[0] : 'U',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: AppColors.primaryLight),
+                  UserAvatar(
+                    avatarUrl: userAccount.avatarUrl,
+                    displayName: AccountProvider.safeDisplayName(
+                      userAccount.name,
+                      email: userAccount.email,
+                      officialEmail: userAccount.officialEmail,
+                      fallback: 'Student',
                     ),
+                    radius: 26,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -144,7 +147,12 @@ class JourneyTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          userAccount.name,
+                          AccountProvider.safeDisplayName(
+                            userAccount.name,
+                            email: userAccount.email,
+                            officialEmail: userAccount.officialEmail,
+                            fallback: 'Student',
+                          ),
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         Text(

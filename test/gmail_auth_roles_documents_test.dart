@@ -497,4 +497,161 @@ void main() {
       );
     });
   });
+
+  group('Requirement 9: Real Name Preservation, Email Privacy & Profile Lookup', () {
+    test('safeDisplayName never returns email addresses as user names', () {
+      expect(
+        AccountProvider.safeDisplayName('Md Anik Hasan'),
+        'Md Anik Hasan',
+      );
+      expect(
+        AccountProvider.safeDisplayName('anik.cse@gmail.com', fallback: 'Student'),
+        'Student',
+      );
+      expect(
+        AccountProvider.safeDisplayName('   ', fallback: 'Faculty Member'),
+        'Faculty Member',
+      );
+      expect(AccountProvider.looksLikeEmail('teacher@buet.ac.bd'), isTrue);
+      expect(AccountProvider.looksLikeEmail('Dr. Shafiur Rahman'), isFalse);
+    });
+
+    test('userFromProfileMap sanitizes email-like names and preserves ID & email', () {
+      final accountProvider = AccountProvider();
+      final mapped = accountProvider.userFromProfileMap({
+        'id': 'uuid-123',
+        'role': 'teacher',
+        'name': 'faculty@gmail.com',
+        'teacher_id': 'CSE-TEA-55001',
+        'official_email': 'faculty@gmail.com',
+        'institution': 'BUET',
+        'designation': 'Associate Professor',
+        'is_verified': true,
+      });
+
+      expect(mapped.name, 'Faculty Member');
+      expect(mapped.teacherId, 'CSE-TEA-55001');
+      expect(mapped.email, 'faculty@gmail.com');
+      expect(mapped.isVerifiedTeacher, isTrue);
+    });
+
+    test('lookupUserProfileAsync & fetchAdminsAsync resolve Student, Teacher, and Admin by ID', () async {
+      final student = UserAccount(
+        id: 'stu_1',
+        role: UserRole.student,
+        authorizedRoles: [UserRole.student],
+        activeRole: UserRole.student,
+        name: 'Tasnim Tabassum',
+        email: 'tasnim.cse@gmail.com',
+        studentId: 'CSE-STU-77001',
+        teacherId: '',
+      );
+      final teacher = UserAccount(
+        id: 'tea_1',
+        role: UserRole.teacher,
+        authorizedRoles: [UserRole.teacher],
+        activeRole: UserRole.teacher,
+        name: 'Dr. Rafiqul Islam',
+        email: 'rafiq.faculty@gmail.com',
+        officialEmail: 'rafiq.faculty@gmail.com',
+        studentId: '',
+        teacherId: 'CSE-TEA-77002',
+      );
+      final admin = UserAccount(
+        id: 'adm_1',
+        role: UserRole.admin,
+        authorizedRoles: [UserRole.admin, UserRole.teacher],
+        activeRole: UserRole.admin,
+        name: 'Prof. Mahmudul Hoque',
+        email: 'mahmud.admin@gmail.com',
+        studentId: '',
+        adminId: 'CSE-ADM-77003',
+        teacherId: 'CSE-TEA-77003',
+      );
+      await StorageService.saveUserAccounts([student, teacher, admin]);
+
+      final accountProvider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final foundStu = await accountProvider.lookupUserProfileAsync(roleId: 'CSE-STU-77001');
+      expect(foundStu?.name, 'Tasnim Tabassum');
+      expect(foundStu?.email, 'tasnim.cse@gmail.com');
+
+      final foundTea = await accountProvider.lookupUserProfileAsync(roleId: 'CSE-TEA-77002');
+      expect(foundTea?.name, 'Dr. Rafiqul Islam');
+      expect(foundTea?.email, 'rafiq.faculty@gmail.com');
+
+      final foundAdm = await accountProvider.lookupUserProfileAsync(roleId: 'CSE-ADM-77003');
+      expect(foundAdm?.name, 'Prof. Mahmudul Hoque');
+      expect(foundAdm?.email, 'mahmud.admin@gmail.com');
+
+      final admins = await accountProvider.fetchAdminsAsync();
+      expect(admins.any((a) => a.adminId == 'CSE-ADM-77003'), isTrue);
+    });
+
+    test('Rejects role IDs and email-prefix usernames in display names', () async {
+      expect(
+        AccountProvider.safeDisplayName('CSE-STU-37128', fallback: 'Student'),
+        'Student',
+      );
+      expect(
+        AccountProvider.safeDisplayName(
+          'onlinejob00016',
+          email: 'onlinejob00016@gmail.com',
+          fallback: 'Faculty Member',
+        ),
+        'Faculty Member',
+      );
+      expect(AccountProvider.looksLikeRoleId('CSE-TEA-63036'), isTrue);
+      expect(
+        AccountProvider.isEmailLocalPartMatch(
+          'onlinejob00016',
+          email: 'onlinejob00016@gmail.com',
+        ),
+        isTrue,
+      );
+
+      final stu = UserAccount(
+        id: 'stu_real',
+        role: UserRole.student,
+        name: 'Mehedi Hasan',
+        email: 'mehedi@gmail.com',
+        studentId: 'CSE-STU-37128',
+        teacherId: '',
+      );
+      final tea = UserAccount(
+        id: 'tea_real',
+        role: UserRole.teacher,
+        name: 'Dr. Topon Kumar',
+        email: 'onlinejob00016@gmail.com',
+        officialEmail: 'onlinejob00016@gmail.com',
+        studentId: '',
+        teacherId: 'CSE-TEA-63036',
+        avatarUrl: 'tea_real/avatars/12345_photo.jpg',
+      );
+      await StorageService.saveUserAccounts([stu, tea]);
+
+      final provider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(
+        provider.resolveStudentDisplayName(
+          'CSE-STU-37128',
+          candidateName: 'CSE-STU-37128',
+        ),
+        'Mehedi Hasan',
+      );
+      expect(
+        provider.resolveTeacherDisplayName(
+          'CSE-TEA-63036',
+          candidateName: 'onlinejob00016',
+        ),
+        'Dr. Topon Kumar',
+      );
+      expect(
+        provider.findAvatarFor(roleId: 'CSE-TEA-63036'),
+        'tea_real/avatars/12345_photo.jpg',
+      );
+    });
+  });
 }

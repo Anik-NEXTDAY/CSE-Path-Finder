@@ -4,6 +4,8 @@ import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 import 'package:cse_pathfinder/ui/widgets/verified_faculty_badge.dart';
 import 'package:cse_pathfinder/ui/screens/assignments/create_assignment_screen.dart';
 
@@ -191,46 +193,60 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _searchedTeacher!.name,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        '${_searchedTeacher!.designation} • ${_searchedTeacher!.institution}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Theme.of(context).textTheme.bodySmall?.color,
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => showUserProfileSheet(
+                                context,
+                                account: _searchedTeacher!,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          AccountProvider.safeDisplayName(
+                                            _searchedTeacher!.name,
+                                            email: _searchedTeacher!.email,
+                                            officialEmail: _searchedTeacher!.officialEmail,
+                                            fallback: 'Faculty Member',
+                                          ),
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
+                                        Text(
+                                          '${_searchedTeacher!.designation} • ${_searchedTeacher!.institution}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Theme.of(context).textTheme.bodySmall?.color,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (_searchedTeacher!.isVerifiedTeacher)
+                                    VerifiedFacultyBadge(institution: _searchedTeacher!.institution)
+                                  else
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                if (_searchedTeacher!.isVerifiedTeacher)
-                                  VerifiedFacultyBadge(institution: _searchedTeacher!.institution)
-                                else
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(6),
+                                      child: Text(
+                                        context.tr('verif_not_verified'),
+                                        style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                      ),
                                     ),
-                                    child: Text(
-                                      context.tr('verif_not_verified'),
-                                      style: const TextStyle(fontSize: 10, color: Colors.grey),
-                                    ),
-                                  ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -285,48 +301,74 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
               ),
               const SizedBox(height: 10),
               ...pendingRequests.map((req) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentAmber.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.accentAmber.withOpacity(0.3)),
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => showUserProfileSheet(
+                    context,
+                    roleId: req.teacherId,
+                    fallbackName: accountProvider.resolveTeacherDisplayName(
+                      req.teacherId,
+                      candidateName: req.teacherName,
+                    ),
+                    fallbackDesignation: req.teacherDesignation,
+                    fallbackInstitution: req.teacherInstitution,
+                    fallbackRole: UserRole.teacher,
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.hourglass_top, color: AppColors.accentAmber, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              req.teacherName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            Text(
-                              '${req.teacherDesignation} (${req.teacherInstitution})',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Theme.of(context).textTheme.bodySmall?.color,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentAmber.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.accentAmber.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        UserAvatar(
+                          avatarUrl: req.teacherAvatarUrl,
+                          roleId: req.teacherId,
+                          displayName: accountProvider.resolveTeacherDisplayName(
+                            req.teacherId,
+                            candidateName: req.teacherName,
+                          ),
+                          radius: 18,
+                          accentColor: AppColors.accentAmber,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                accountProvider.resolveTeacherDisplayName(
+                                  req.teacherId,
+                                  candidateName: req.teacherName,
+                                ),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                               ),
-                            ),
-                          ],
+                              Text(
+                                '${req.teacherDesignation} (${req.teacherInstitution})',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Theme.of(context).textTheme.bodySmall?.color,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentAmber.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentAmber.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            context.tr('btn_pending'),
+                            style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
+                          ),
                         ),
-                        child: Text(
-                          context.tr('btn_pending'),
-                          style: const TextStyle(fontSize: 10, color: AppColors.accentAmber, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               }).toList(),
@@ -374,33 +416,63 @@ class _StudentTeachersScreenState extends State<StudentTeachersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  c.teacherName,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${c.teacherDesignation} • ${c.teacherInstitution}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(context).textTheme.bodySmall?.color,
-                                  ),
-                                ),
-                              ],
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => showUserProfileSheet(
+                          context,
+                          roleId: c.teacherId,
+                          fallbackName: accountProvider.resolveTeacherDisplayName(
+                            c.teacherId,
+                            candidateName: c.teacherName,
+                          ),
+                          fallbackDesignation: c.teacherDesignation,
+                          fallbackInstitution: c.teacherInstitution,
+                          fallbackRole: UserRole.teacher,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            UserAvatar(
+                              avatarUrl: c.teacherAvatarUrl,
+                              roleId: c.teacherId,
+                              displayName: accountProvider.resolveTeacherDisplayName(
+                                c.teacherId,
+                                candidateName: c.teacherName,
+                              ),
+                              radius: 20,
+                              accentColor: AppColors.accentCyan,
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: VerifiedFacultyBadge(institution: c.teacherInstitution),
-                          ),
-                        ],
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    accountProvider.resolveTeacherDisplayName(
+                                      c.teacherId,
+                                      candidateName: c.teacherName,
+                                    ),
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${c.teacherDesignation} • ${c.teacherInstitution}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context).textTheme.bodySmall?.color,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: VerifiedFacultyBadge(institution: c.teacherInstitution),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Row(

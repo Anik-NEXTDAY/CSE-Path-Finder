@@ -4,6 +4,8 @@ import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
+import 'package:cse_pathfinder/ui/widgets/user_avatar.dart';
+import 'package:cse_pathfinder/ui/widgets/user_profile_viewer_sheet.dart';
 
 class TeacherVerificationTab extends StatefulWidget {
   const TeacherVerificationTab({super.key});
@@ -21,6 +23,8 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
   late TextEditingController _qualificationsController;
   late TextEditingController _docsController;
   late TextEditingController _proofDescController;
+  List<UserAccount> _admins = [];
+  bool _loadingAdmins = false;
 
   @override
   void initState() {
@@ -32,6 +36,22 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
     _qualificationsController = TextEditingController(text: teacher.qualifications);
     _docsController = TextEditingController(text: 'Faculty ID Card, Appointment Letter');
     _proofDescController = TextEditingController(text: 'Official institutional portal listing and active departmental profile.');
+    Future.microtask(_loadAdmins);
+  }
+
+  Future<void> _loadAdmins() async {
+    if (!mounted) return;
+    setState(() => _loadingAdmins = true);
+    try {
+      final list = await Provider.of<AccountProvider>(context, listen: false).fetchAdminsAsync();
+      if (!mounted) return;
+      setState(() {
+        _admins = list;
+        _loadingAdmins = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingAdmins = false);
+    }
   }
 
   @override
@@ -238,6 +258,110 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
               ),
             ],
             const SizedBox(height: 24),
+
+            // Academic Council / Administrators Directory (Teacher -> Admin Profile Viewer)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    context.isBangla ? 'একাডেমিক কাউন্সিল / অ্যাডমিনিস্ট্রেটর' : 'Academic Council / Administrators',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh, size: 18),
+                  tooltip: context.isBangla ? 'রিফ্রেশ' : 'Refresh',
+                  onPressed: _loadAdmins,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_loadingAdmins)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (_admins.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Theme.of(context).dividerColor),
+                ),
+                child: Text(
+                  context.isBangla
+                      ? 'কোনো অ্যাডমিনিস্ট্রেটর প্রোফাইল পাওয়া যায়নি।'
+                      : 'No administrator profiles available right now.',
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color),
+                ),
+              )
+            else
+              ..._admins.map((admin) {
+                final adminName = AccountProvider.safeDisplayName(
+                  admin.name,
+                  email: admin.email,
+                  officialEmail: admin.officialEmail,
+                  fallback: 'Administrator',
+                );
+                final adminId = admin.adminId.isNotEmpty ? admin.adminId : admin.id;
+                final designation = admin.adminDesignation.isNotEmpty
+                    ? admin.adminDesignation
+                    : admin.designation;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => showUserProfileSheet(context, account: admin),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.accentAmber.withOpacity(0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          UserAvatar(
+                            avatarUrl: admin.avatarUrl,
+                            roleId: adminId,
+                            userId: admin.id,
+                            displayName: adminName,
+                            radius: 20,
+                            accentColor: AppColors.accentAmber,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  adminName,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (designation.isNotEmpty || admin.institution.isNotEmpty)
+                                  Text(
+                                    [designation, admin.institution].where((s) => s.isNotEmpty).join(' • '),
+                                    style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                Text(
+                                  'Admin ID: $adminId',
+                                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.accentCyan),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -320,7 +444,7 @@ class _TeacherVerificationTabState extends State<TeacherVerificationTab> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Target Institution: ${teacher.institution}\nOfficial Email: ${teacher.officialEmail}',
+            'Target Institution: ${teacher.institution}',
             style: const TextStyle(fontSize: 11, height: 1.4),
           ),
         ],
