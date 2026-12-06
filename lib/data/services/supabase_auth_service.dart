@@ -36,7 +36,66 @@ class SupabaseAuthService {
     return _client.auth.onAuthStateChange;
   }
 
-  // ── OTP Auth ────────────────────────────────────────────────────────────
+  // ── Password + OTP Auth ─────────────────────────────────────────────────
+
+  /// Creates a new Supabase Auth user with [email] and [password].
+  /// When email confirmation is enabled in Supabase, this automatically sends
+  /// a 6-digit signup OTP (`{{ .Token }}`) to [email].
+  static Future<AuthResponse?> signUpWithPassword({
+    required String email,
+    required String password,
+    Map<String, dynamic>? data,
+  }) async {
+    if (!isInitialized) return null;
+    return await _client.auth.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      data: data,
+    );
+  }
+
+  /// Signs in an existing user directly with [email] and [password] (no OTP).
+  /// Throws [AuthException] if the password is wrong or the email is unconfirmed.
+  static Future<AuthResponse?> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    if (!isInitialized) return null;
+    return await _client.auth.signInWithPassword(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
+  }
+
+  /// Resends the 6-digit signup confirmation OTP to [email].
+  static Future<void> resendSignupOtp(String email) async {
+    if (!isInitialized) return;
+    await _client.auth.resend(
+      type: OtpType.signup,
+      email: email.trim().toLowerCase(),
+    );
+  }
+
+  /// Sends a 6-digit password recovery OTP to [email].
+  static Future<void> sendPasswordResetOtp(String email) async {
+    if (!isInitialized) return;
+    await _client.auth.resetPasswordForEmail(email.trim().toLowerCase());
+  }
+
+  /// Verifies the 6-digit recovery OTP and updates the user's password in Supabase.
+  static Future<void> completePasswordReset({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    if (!isInitialized) return;
+    await _client.auth.verifyOTP(
+      email: email.trim().toLowerCase(),
+      token: otp.trim(),
+      type: OtpType.recovery,
+    );
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
 
   /// Triggers a 6-digit OTP email to [email].
   static Future<void> sendOtp(String email,
@@ -52,12 +111,16 @@ class SupabaseAuthService {
   ///
   /// Returns the authenticated [AuthResponse] on success.
   /// Throws [AuthException] on failure (wrong code, expired, etc.).
-  static Future<AuthResponse?> verifyOtp(String email, String token) async {
+  static Future<AuthResponse?> verifyOtp(
+    String email,
+    String token, {
+    OtpType type = OtpType.email,
+  }) async {
     if (!isInitialized) return null;
     return await _client.auth.verifyOTP(
       email: email.trim().toLowerCase(),
       token: token.trim(),
-      type: OtpType.email,
+      type: type,
     );
   }
 

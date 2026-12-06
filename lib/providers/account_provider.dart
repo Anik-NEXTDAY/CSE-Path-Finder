@@ -679,6 +679,21 @@ class AccountProvider extends ChangeNotifier {
   // Request Password Reset
   Future<String> requestPasswordReset({required String email}) async {
     final cleanEmail = email.trim().toLowerCase();
+    if (!validateEmail(cleanEmail)) {
+      throw Exception('Please enter a valid email address.');
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      await SupabaseAuthService.sendPasswordResetOtp(cleanEmail);
+      await addAuditLog(
+        action: 'PASSWORD_RESET_REQUESTED',
+        details: 'Password reset OTP sent via Supabase to $cleanEmail',
+        targetId: cleanEmail,
+        targetName: cleanEmail,
+      );
+      return '';
+    }
+
     final userIdx = _allAccounts.indexWhere((a) => a.email.trim().toLowerCase() == cleanEmail);
     if (userIdx == -1) {
       throw Exception('No account found with $email');
@@ -710,6 +725,27 @@ class AccountProvider extends ChangeNotifier {
     required String newPassword,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
+    if (newPassword.length < 6) {
+      throw Exception('Password must be at least 6 characters long.');
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      await SupabaseAuthService.completePasswordReset(
+        email: cleanEmail,
+        otp: otp.trim(),
+        newPassword: newPassword,
+      );
+      await syncRoleFromSupabase();
+      await addAuditLog(
+        action: 'PASSWORD_RESET_SUCCESS',
+        details: 'Password successfully updated via Supabase for $cleanEmail',
+        targetId: _currentUser?.id ?? cleanEmail,
+        targetName: _currentUser?.name ?? cleanEmail,
+      );
+      notifyListeners();
+      return true;
+    }
+
     final userIdx = _allAccounts.indexWhere((a) => a.email.trim().toLowerCase() == cleanEmail);
     if (userIdx == -1) {
       throw Exception('Account not found');
@@ -746,15 +782,55 @@ class AccountProvider extends ChangeNotifier {
     return true;
   }
 
-  // Login — sends a real Supabase OTP to the user's email.
-  // The UI navigates to EmailVerificationScreen where verifyEmailOtp() completes the login.
+  // Login — authenticates directly with email + password (no OTP required).
+  // Rejects any wrong/random password via Supabase Auth (or local hash in unit tests).
   Future<UserAccount> login({
     required String email,
     required String password,
-    bool sendSupabaseOtp = true,
+    bool sendSupabaseOtp = false,
+    bool authenticateWithSupabase = true,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
 
+    if (password.isEmpty) {
+      throw Exception('Please enter your password.');
+    }
+
+    if (SupabaseAuthService.isInitialized) {
+      if (authenticateWithSupabase) {
+        await SupabaseAuthService.signInWithPassword(
+          email: cleanEmail,
+          password: password,
+        );
+      }
+
+      if (Supabase.instance.client.auth.currentUser == null) {
+        throw Exception('Invalid email or password.');
+      }
+
+      await syncRoleFromSupabase();
+      await syncConnectionsFromSupabase();
+
+      if (_currentUser == null) {
+        throw Exception('Failed to load user profile after login.');
+      }
+      if (!_currentUser!.isActive) {
+        await logout();
+        throw Exception('This account has been deactivated by the administrator.');
+      }
+
+      await addAuditLog(
+        action: 'USER_LOGIN_PASSWORD',
+        details: 'Password login completed for $cleanEmail',
+        targetId: _currentUser!.id,
+        targetName: _currentUser!.name,
+      );
+
+      notifyListeners();
+      return _currentUser!;
+    }
+
+    // Local/unit-test path (Supabase not initialized)
     UserAccount? matching;
     try {
       matching = _allAccounts.firstWhere(
@@ -764,58 +840,33 @@ class AccountProvider extends ChangeNotifier {
       matching = null;
     }
 
-    if (matching == null && !SupabaseAuthService.isInitialized) {
+    if (matching == null) {
       throw Exception('No account found with email $email');
     }
 
-    if (matching != null && !matching.isActive) {
+    if (!matching.isActive) {
       throw Exception('This account has been deactivated by the administrator.');
     }
 
-    // Send OTP via Supabase (shouldCreateUser=true if not yet in local cache)
-    if (sendSupabaseOtp && SupabaseAuthService.isInitialized) {
-      await SupabaseAuthService.sendOtp(
-        cleanEmail,
-        shouldCreateUser: matching == null,
-      );
+    // Enforce password verification — random/wrong passwords are rejected
+    if (matching.passwordHash.isNotEmpty &&
+        matching.passwordHash != password.hashCode.toString()) {
+      throw Exception('Invalid email or password.');
     }
 
-    if (matching != null) {
-      matching.otpSentAt = DateTime.now();
-      matching.otpExpiresAt = DateTime.now().add(const Duration(minutes: 10));
-      if (!SupabaseAuthService.isInitialized) {
-        _activeAccount = matching;
-        _isLoggedIn = true;
-        await StorageService.saveActiveAccount(_activeAccount);
-      }
-    }
+    _activeAccount = matching;
+    _isLoggedIn = true;
+    await StorageService.saveActiveAccount(_activeAccount);
 
     await addAuditLog(
-      action: 'USER_LOGIN_OTP_SENT',
-      details: 'Login OTP sent to $cleanEmail',
-      targetId: matching?.id ?? cleanEmail,
-      targetName: matching?.name ?? cleanEmail,
+      action: 'USER_LOGIN_PASSWORD',
+      details: 'Password login completed for $cleanEmail',
+      targetId: matching.id,
+      targetName: matching.name,
     );
 
-    if (SupabaseAuthService.isInitialized &&
-        Supabase.instance.client.auth.currentUser != null) {
-      await syncRoleFromSupabase();
-    }
-
     notifyListeners();
-    return _currentUser ??
-        matching ??
-        UserAccount(
-          id: 'pending_$cleanEmail',
-          role: UserRole.student,
-          authorizedRoles: [UserRole.student],
-          activeRole: UserRole.student,
-          name: _resolveDisplayName(email: cleanEmail),
-          email: cleanEmail,
-          studentId: '',
-          teacherId: '',
-          adminId: '',
-        );
+    return matching;
   }
 
   // Logout — clears local cached account data and signs out of Supabase

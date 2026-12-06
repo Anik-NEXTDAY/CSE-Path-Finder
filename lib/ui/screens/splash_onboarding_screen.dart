@@ -73,20 +73,33 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
   // Login Form fields
   String _loginEmail = '';
   String _loginPassword = '';
+  bool _obscureLoginPassword = true;
+  bool _obscureSignupPassword = true;
   String? _authError;
   bool _isSendingOtp = false;
 
   void _finishOnboarding() async {
     final accountProvider = Provider.of<AccountProvider>(context, listen: false);
     final profileProvider = Provider.of<UserProfileProvider>(context, listen: false);
+    final isBangla = Provider.of<AppStateProvider>(context, listen: false).isBangla;
 
     setState(() => _authError = null);
 
+    final targetName = (_selectedRole == UserRole.student ? _studentName : _teacherName).trim();
     final targetEmail = (_selectedRole == UserRole.student ? _studentEmail : _teacherEmail).trim().toLowerCase();
+    final targetPassword = _selectedRole == UserRole.student ? _studentPassword : _teacherPassword;
+
+    if (targetName.isEmpty) {
+      setState(() {
+        _authError = isBangla
+            ? 'অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন'
+            : 'Please enter your full name';
+      });
+      return;
+    }
 
     // Validate email format
     if (!AccountProvider.validateEmail(targetEmail)) {
-      final isBangla = Provider.of<AppStateProvider>(context, listen: false).isBangla;
       setState(() {
         _authError = isBangla
             ? 'অনুগ্রহ করে একটি সঠিক জিমেইল বা ইমেইল ঠিকানা দিন'
@@ -95,22 +108,46 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
       return;
     }
 
+    // Validate password strength (required for password-based login)
+    if (targetPassword.length < 6) {
+      setState(() {
+        _authError = isBangla
+            ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'
+            : 'Password must be at least 6 characters long';
+      });
+      return;
+    }
+
     setState(() => _isSendingOtp = true);
 
     try {
-      // 1. Directly call Supabase signInWithOtp (Point 3)
-      await Supabase.instance.client.auth.signInWithOtp(
+      // 1. Create real Supabase Auth user with email + password
+      //    (automatically sends 6-digit Confirm Signup OTP when email confirmation is enabled)
+      final authResponse = await Supabase.instance.client.auth.signUp(
         email: targetEmail,
-        shouldCreateUser: true,
+        password: targetPassword,
+        data: {
+          'name': targetName,
+          'role': _selectedRole.name,
+        },
       );
+
+      if (authResponse.user?.identities != null &&
+          authResponse.user!.identities!.isEmpty) {
+        throw Exception(
+          isBangla
+              ? 'এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে পাসওয়ার্ড দিয়ে লগইন করুন।'
+              : 'An account with this email already exists. Please sign in with your password.',
+        );
+      }
 
       UserAccount user;
       if (_selectedRole == UserRole.student) {
         user = await accountProvider.registerAccount(
           role: UserRole.student,
-          name: _studentName,
+          name: targetName,
           email: targetEmail,
-          password: _studentPassword,
+          password: targetPassword,
           academicLevel: _selectedLevel,
           semester: _selectedSemester,
           department: _department,
@@ -120,7 +157,7 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
         );
 
         await profileProvider.updateProfile(
-          name: _studentName,
+          name: targetName,
           email: targetEmail,
           academicLevel: _selectedLevel,
           semester: _selectedSemester,
@@ -135,9 +172,9 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
 
         user = await accountProvider.registerAccount(
           role: UserRole.teacher,
-          name: _teacherName,
+          name: targetName,
           email: targetEmail,
-          password: _teacherPassword,
+          password: targetPassword,
           designation: _designation,
           institution: _institution,
           expertise: expertiseList.isEmpty ? ['Computer Science'] : expertiseList,
@@ -146,13 +183,28 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
         );
       }
 
-      // Navigate to Gmail OTP Verification Screen
+      // If Supabase returned an active session immediately (Confirm Email OFF), enter app directly.
+      if (authResponse.session != null) {
+        await accountProvider.markEmailVerified(targetEmail);
+        await StorageService.setHasOnboarded(true);
+        if (mounted) {
+          setState(() => _isSendingOtp = false);
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+            (route) => false,
+          );
+        }
+        return;
+      }
+
+      // Otherwise verify the 6-digit Confirm Signup OTP once
       if (mounted) {
         setState(() => _isSendingOtp = false);
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => EmailVerificationScreen(
               email: user.email,
+              otpType: OtpType.signup,
               onVerified: () async {
                 await StorageService.setHasOnboarded(true);
                 if (mounted) {
@@ -185,49 +237,48 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
 
   void _handleLogin() async {
     final accountProvider = Provider.of<AccountProvider>(context, listen: false);
+    final isBangla = Provider.of<AppStateProvider>(context, listen: false).isBangla;
     setState(() => _authError = null);
 
     final cleanEmail = _loginEmail.trim().toLowerCase();
-    if (cleanEmail.isEmpty) {
-      final isBangla = Provider.of<AppStateProvider>(context, listen: false).isBangla;
+    if (!AccountProvider.validateEmail(cleanEmail)) {
       setState(() => _authError = isBangla
-          ? 'অনুগ্রহ করে আপনার Gmail ঠিকানা দিন'
-          : 'Please enter your Gmail address');
+          ? 'অনুগ্রহ করে আপনার সঠিক Gmail ঠিকানা দিন'
+          : 'Please enter a valid Gmail address');
+      return;
+    }
+
+    if (_loginPassword.isEmpty) {
+      setState(() => _authError = isBangla
+          ? 'অনুগ্রহ করে আপনার পাসওয়ার্ড দিন'
+          : 'Please enter your password');
       return;
     }
 
     setState(() => _isSendingOtp = true);
 
     try {
-      // 1. Directly call Supabase signInWithOtp (Point 3)
-      await Supabase.instance.client.auth.signInWithOtp(
-        email: cleanEmail,
-        shouldCreateUser: true,
-      );
-
-      final user = await accountProvider.login(
+      // 1. Authenticate directly with Supabase Email + Password (NO OTP required)
+      //    Wrong or random passwords are strictly rejected by Supabase Auth.
+      await Supabase.instance.client.auth.signInWithPassword(
         email: cleanEmail,
         password: _loginPassword,
-        sendSupabaseOtp: false,
       );
+
+      // 2. Hydrate AccountProvider from Supabase profiles & connections
+      await accountProvider.login(
+        email: cleanEmail,
+        password: _loginPassword,
+        authenticateWithSupabase: false,
+      );
+
+      await StorageService.setHasOnboarded(true);
 
       if (mounted) {
         setState(() => _isSendingOtp = false);
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => EmailVerificationScreen(
-              email: user.email,
-              onVerified: () async {
-                await StorageService.setHasOnboarded(true);
-                if (mounted) {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-                    (route) => false,
-                  );
-                }
-              },
-            ),
-          ),
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+          (route) => false,
         );
       }
     } on AuthException catch (e) {
@@ -327,7 +378,9 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                     final sentOtp = await accountProvider.requestPasswordReset(email: emailCtrl.text);
                     setDialogState(() {
                       otpSent = true;
-                      otpCtrl.text = sentOtp; // Auto-fill for convenience
+                      if (sentOtp.isNotEmpty) {
+                        otpCtrl.text = sentOtp;
+                      }
                       dialogError = null;
                     });
                   } else {
@@ -525,8 +578,8 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                               child: Text(
                                 _currentPage == 3
                                     ? (_isLoginMode
-                                        ? (isBangla ? 'ওটিপি পাঠান ও লগইন' : 'Send OTP & Sign In')
-                                        : (isBangla ? 'ওটিপি পাঠান ও নিবন্ধন' : 'Send OTP & Register'))
+                                        ? (isBangla ? 'লগইন করুন' : 'Sign In')
+                                        : (isBangla ? 'নিবন্ধন ও যাচাই করুন' : 'Register & Verify'))
                                     : context.tr('btn_continue'),
                                 maxLines: 1,
                                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -673,10 +726,14 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
-              obscureText: true,
+              obscureText: _obscureLoginPassword,
               decoration: InputDecoration(
                 labelText: isBangla ? 'পাসওয়ার্ড' : 'Password',
                 prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(_obscureLoginPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                  onPressed: () => setState(() => _obscureLoginPassword = !_obscureLoginPassword),
+                ),
               ),
               onChanged: (val) => _loginPassword = val,
             ),
@@ -754,10 +811,14 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               ),
               const SizedBox(height: 12),
               TextFormField(
-                obscureText: true,
+                obscureText: _obscureSignupPassword,
                 decoration: InputDecoration(
-                  labelText: context.isBangla ? 'পাসওয়ার্ড' : 'Create Password',
+                  labelText: context.isBangla ? 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'Create Password (min 6 chars)',
                   prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscureSignupPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () => setState(() => _obscureSignupPassword = !_obscureSignupPassword),
+                  ),
                 ),
                 onChanged: (val) => _studentPassword = val,
               ),
@@ -871,10 +932,14 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
               ),
               const SizedBox(height: 12),
               TextFormField(
-                obscureText: true,
+                obscureText: _obscureSignupPassword,
                 decoration: InputDecoration(
-                  labelText: context.isBangla ? 'পাসওয়ার্ড' : 'Create Password',
+                  labelText: context.isBangla ? 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'Create Password (min 6 chars)',
                   prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscureSignupPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () => setState(() => _obscureSignupPassword = !_obscureSignupPassword),
+                  ),
                 ),
                 onChanged: (val) => _teacherPassword = val,
               ),

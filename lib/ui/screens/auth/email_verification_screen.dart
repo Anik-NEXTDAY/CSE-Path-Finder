@@ -10,11 +10,13 @@ import 'package:cse_pathfinder/providers/app_state_provider.dart';
 class EmailVerificationScreen extends StatefulWidget {
   final String email;
   final VoidCallback onVerified;
+  final OtpType otpType;
 
   const EmailVerificationScreen({
     super.key,
     required this.email,
     required this.onVerified,
+    this.otpType = OtpType.email,
   });
 
   @override
@@ -82,11 +84,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     });
 
     try {
-      // Direct Supabase verifyOTP call (Point 4)
+      // Direct Supabase verifyOTP call
       await Supabase.instance.client.auth.verifyOTP(
         email: widget.email.trim().toLowerCase(),
         token: otp.trim(),
-        type: OtpType.email,
+        type: widget.otpType,
       );
 
       final accountProvider = Provider.of<AccountProvider>(context, listen: false);
@@ -130,11 +132,19 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     });
 
     try {
-      // Direct Supabase signInWithOtp resend (Point 3)
-      await Supabase.instance.client.auth.signInWithOtp(
-        email: widget.email.trim().toLowerCase(),
-        shouldCreateUser: true,
-      );
+      // Direct Supabase resend for signup or OTP login
+      final cleanEmail = widget.email.trim().toLowerCase();
+      if (widget.otpType == OtpType.signup) {
+        await Supabase.instance.client.auth.resend(
+          type: OtpType.signup,
+          email: cleanEmail,
+        );
+      } else {
+        await Supabase.instance.client.auth.signInWithOtp(
+          email: cleanEmail,
+          shouldCreateUser: false,
+        );
+      }
       _startCooldownTimer();
 
       if (mounted) {

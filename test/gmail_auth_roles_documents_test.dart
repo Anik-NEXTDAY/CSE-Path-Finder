@@ -118,6 +118,47 @@ void main() {
       expect(accountProvider.allAccounts, isEmpty);
     });
 
+    test('Password login succeeds with created password without OTP and rejects random passwords', () async {
+      final accountProvider = AccountProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      await accountProvider.registerAccount(
+        role: UserRole.student,
+        name: 'Password Test User',
+        email: 'pass.user@gmail.com',
+        password: 'MyRealPassword@2026',
+        semester: 3,
+        autoVerifyForTest: true,
+      );
+
+      // Random / wrong password MUST be rejected
+      await expectLater(
+        accountProvider.login(
+          email: 'pass.user@gmail.com',
+          password: 'randomWrongPassword999',
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // Empty password MUST be rejected
+      await expectLater(
+        accountProvider.login(
+          email: 'pass.user@gmail.com',
+          password: '',
+        ),
+        throwsA(isA<Exception>()),
+      );
+
+      // Exact password created during registration logs in directly without OTP
+      final loggedIn = await accountProvider.login(
+        email: 'pass.user@gmail.com',
+        password: 'MyRealPassword@2026',
+      );
+      expect(loggedIn.email, 'pass.user@gmail.com');
+      expect(accountProvider.isLoggedIn, isTrue);
+      expect(accountProvider.currentUser?.email, 'pass.user@gmail.com');
+    });
+
     test('Public registration rejects creating Admin directly; Admins are provisioned by authorized admins', () async {
       final rootAdmin = UserAccount(
         id: 'test_root_admin',
