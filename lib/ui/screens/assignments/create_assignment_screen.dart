@@ -129,7 +129,10 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   Future<void> _pickAndUploadAssignmentFile() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'doc', 'docx', 'zip', 'png', 'jpg', 'jpeg'],
+      allowedExtensions: [
+        'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx',
+        'zip', 'rar', '7z', 'png', 'jpg', 'jpeg', 'txt', 'md', 'dart', 'py',
+      ],
     );
     if (file == null) return;
 
@@ -764,7 +767,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                         child: Text(
                           _isUploadingFile
                               ? (isBangla ? 'আপলোড হচ্ছে...' : 'Uploading...')
-                              : (isBangla ? 'ফাইল বাছুন (PDF/DOC)' : 'Pick File (PDF/DOC)'),
+                              : (isBangla
+                                  ? 'ফাইল/প্রজেক্ট বাছুন (PDF/DOC/ZIP)'
+                                  : 'Pick File / Project (PDF/DOC/ZIP)'),
                           maxLines: 1,
                           style: const TextStyle(fontSize: 12, color: AppColors.accentCyan, fontWeight: FontWeight.bold),
                         ),

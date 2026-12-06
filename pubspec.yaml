@@ -40,6 +40,12 @@ dependencies:
   url_launcher: ^6.3.3
   supabase_flutter: ^2.8.4
   file_picker: ^13.4.1
+  path_provider: ^2.1.6
+  webview_flutter: ^4.14.1
+  archive: ^4.7.1
+  syncfusion_flutter_pdfviewer: ^35.2.15
+  http: ^1.6.0
+  xml: ^7.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

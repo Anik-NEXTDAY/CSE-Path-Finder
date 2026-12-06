@@ -10,6 +10,7 @@ import 'package:cse_pathfinder/data/services/supabase_auth_service.dart';
 import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/document_provider.dart';
+import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
 
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
@@ -25,7 +26,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  final List<String> _fileTypes = ['ALL', 'PDF', 'DOCX', 'PPTX', 'XLSX', 'IMAGE'];
+  final List<String> _fileTypes = ['ALL', 'PDF', 'DOCX', 'PPTX', 'XLSX', 'IMAGE', 'ZIP', 'TEXT'];
 
   @override
   void initState() {
@@ -46,11 +47,20 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
     final accountProvider = Provider.of<AccountProvider>(context);
     final docProvider = Provider.of<DocumentProvider>(context);
     final user = accountProvider.activeAccount;
-    final currentUserId = user.isStudent ? user.studentId : user.teacherId;
+    final currentUserId = user.isStudent
+        ? user.studentId
+        : (user.isTeacher ? user.teacherId : user.adminId);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isBangla ? 'ডকুমেন্টস ও ফাইল এক্সচেঞ্জ' : 'Academic Documents'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: isBangla ? 'রিফ্রেশ করুন' : 'Refresh',
+            onPressed: () => docProvider.syncFromSupabase(),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
@@ -244,7 +254,16 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
   List<DocumentModel> _filterDocs(List<DocumentModel> docs) {
     return docs.where((doc) {
       if (_selectedFileType != 'ALL') {
-        if (!doc.fileType.toUpperCase().contains(_selectedFileType)) return false;
+        final typeUpper = doc.fileType.toUpperCase();
+        if (_selectedFileType == 'ZIP') {
+          if (typeUpper != 'ZIP' && typeUpper != 'ARCHIVE') return false;
+        } else if (_selectedFileType == 'TEXT') {
+          if (typeUpper != 'TEXT' && typeUpper != 'TXT' && typeUpper != 'CODE') {
+            return false;
+          }
+        } else if (!typeUpper.contains(_selectedFileType)) {
+          return false;
+        }
       }
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
@@ -299,8 +318,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _openInAppViewer(context, doc),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -392,10 +414,16 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
+                      icon: const Icon(Icons.visibility_outlined, size: 20),
+                      tooltip: isBangla ? 'অ্যাপে দেখুন' : 'View in App',
+                      color: AppColors.accentCyan,
+                      onPressed: () => _openInAppViewer(context, doc),
+                    ),
+                    IconButton(
                       icon: const Icon(Icons.download, size: 20),
                       tooltip: isBangla ? 'ডাউনলোড করুন' : 'Download',
                       color: AppColors.primaryLight,
-                      onPressed: () => _simulateDownload(context, doc),
+                      onPressed: () => _downloadDocument(context, doc),
                     ),
                     IconButton(
                       icon: const Icon(Icons.info_outline, size: 20),
@@ -418,7 +446,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
                 ),
               ],
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -439,34 +468,68 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
     );
   }
 
-  void _simulateDownload(BuildContext context, DocumentModel doc) async {
-    final docProvider = Provider.of<DocumentProvider>(context, listen: false);
-    await docProvider.recordDownload(doc.id);
+  void _openInAppViewer(BuildContext context, DocumentModel doc) {
+    final targetPath =
+        doc.storagePath.isNotEmpty ? doc.storagePath : doc.fileName;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DocumentViewerScreen(
+          filePathOrUrl: targetPath,
+          fileName: doc.fileName,
+          title: doc.title,
+          documentId: doc.id,
+        ),
+      ),
+    );
+  }
 
-    // If file is stored in Supabase Storage, retrieve a secure signed URL
-    String? signedUrl;
-    if (doc.storagePath.isNotEmpty && !doc.storagePath.startsWith('storage/')) {
-      try {
-        signedUrl = await SupabaseStorageService.getSignedUrl(doc.storagePath);
-      } catch (_) {}
+  Future<void> _downloadDocument(BuildContext context, DocumentModel doc) async {
+    final isBangla = context.isBangla;
+    final docProvider = Provider.of<DocumentProvider>(context, listen: false);
+    final targetPath =
+        doc.storagePath.isNotEmpty ? doc.storagePath : doc.fileName;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isBangla
+              ? '"${doc.fileName}" ডাউনলোড হচ্ছে...'
+              : 'Downloading "${doc.fileName}"...',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    final savedFile = await SupabaseStorageService.downloadToDevice(
+      pathOrUrl: targetPath,
+      fileName: doc.fileName,
+    );
+
+    if (savedFile != null) {
+      await docProvider.recordDownload(doc.id);
     }
 
     if (mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: Colors.greenAccent),
+              Icon(
+                savedFile != null ? Icons.check_circle : Icons.error_outline,
+                color: savedFile != null ? Colors.greenAccent : Colors.redAccent,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  signedUrl != null
-                      ? (context.isBangla
-                          ? '"${doc.fileName}" ডাউনলোড লিঙ্ক প্রস্তুত (সুরক্ষিত Signed URL)'
-                          : 'Secure download URL generated for "${doc.fileName}".')
-                      : (context.isBangla
-                          ? '"${doc.fileName}" ডাউনলোড সম্পন্ন হয়েছে (সংরক্ষিত: Downloads/)'
-                          : 'Downloaded "${doc.fileName}" successfully to device storage.'),
+                  savedFile != null
+                      ? (isBangla
+                          ? '"${doc.fileName}" সংরক্ষিত হয়েছে: ${savedFile.path}'
+                          : 'Saved "${doc.fileName}" to ${savedFile.path}')
+                      : (isBangla
+                          ? '"${doc.fileName}" ডাউনলোড করা যায়নি। ইন্টারনেট যাচাই করুন।'
+                          : 'Could not download "${doc.fileName}". Check your connection.'),
                 ),
               ),
             ],
@@ -533,17 +596,37 @@ class _DocumentsScreenState extends State<DocumentsScreen> with SingleTickerProv
                 ),
               ],
               const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _simulateDownload(context, doc);
-                  },
-                  icon: const Icon(Icons.download),
-                  label: Text(isBangla ? 'ডাউনলোড করুন' : 'Download Document'),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryLight),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openInAppViewer(context, doc);
+                      },
+                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(isBangla ? 'অ্যাপে দেখুন' : 'View in App'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _downloadDocument(context, doc);
+                      },
+                      icon: const Icon(Icons.download, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(isBangla ? 'ডাউনলোড' : 'Download'),
+                      ),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryLight),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -627,7 +710,12 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
   Future<void> _pickFile() async {
     final result = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg'],
+      allowedExtensions: [
+        'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx',
+        'png', 'jpg', 'jpeg', 'webp',
+        'zip', 'rar', '7z', 'tar', 'gz',
+        'txt', 'md', 'csv', 'json', 'dart', 'py', 'java', 'c', 'cpp', 'js', 'html', 'css',
+      ],
     );
     if (result != null) {
       setState(() => _pickedFile = result);
@@ -647,6 +735,26 @@ class _UploadDocumentSheetState extends State<_UploadDocumentSheet> {
       case 'xls':
       case 'xlsx':
         return 'XLSX';
+      case 'zip':
+        return 'ZIP';
+      case 'rar':
+      case '7z':
+      case 'tar':
+      case 'gz':
+        return 'ARCHIVE';
+      case 'txt':
+      case 'md':
+      case 'csv':
+      case 'json':
+      case 'dart':
+      case 'py':
+      case 'java':
+      case 'c':
+      case 'cpp':
+      case 'js':
+      case 'html':
+      case 'css':
+        return 'TEXT';
       default:
         return 'IMAGE';
     }

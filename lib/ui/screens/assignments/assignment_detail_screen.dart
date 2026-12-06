@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:cse_pathfinder/core/theme/app_colors.dart';
 import 'package:cse_pathfinder/core/localization/app_localizations.dart';
+import 'package:cse_pathfinder/core/utils/url_helper.dart';
 import 'package:cse_pathfinder/data/models/assignment_model.dart';
 import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
+import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
 
 class AssignmentDetailScreen extends StatefulWidget {
   final String assignmentId;
@@ -35,42 +36,18 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     }
   }
 
-  void _openAttachment(BuildContext context, String path) async {
-    final isBangla = context.isBangla;
-    if (path.contains('/')) {
-      // Supabase storage path: create signed download URL
-      try {
-        final signedUrl = await SupabaseStorageService.getSignedUrl(path);
-        final uri = Uri.parse(signedUrl);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-          return;
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not generate download link: $e'),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
-          return;
-        }
-      }
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isBangla
-                ? '"${path.split('/').last}" ফাইল ভিউয়ারে খোলা হচ্ছে...'
-                : 'Opening "${path.split('/').last}" in file viewer...',
-          ),
-          backgroundColor: AppColors.accentCyan,
+  void _openAttachment(BuildContext context, String path) {
+    final cleanName = SupabaseStorageService.displayFileName(path);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DocumentViewerScreen(
+          filePathOrUrl: path,
+          fileName: cleanName,
+          title: cleanName,
         ),
-      );
-    }
+      ),
+    );
   }
 
   void _showRevisionModal(BuildContext context, AssignmentModel assignment) {
@@ -358,12 +335,27 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 6,
                       children: assignment.attachments.map((att) {
-                        final displayName = att.contains('/') ? att.split('/').last : att;
+                        final displayName =
+                            SupabaseStorageService.displayFileName(att);
+                        final kind =
+                            SupabaseStorageService.classifyExtension(displayName);
+                        final isArchive = kind == 'ZIP' || kind == 'ARCHIVE';
                         return ActionChip(
-                          avatar: const Icon(Icons.description_outlined, size: 14, color: AppColors.accentCyan),
+                          avatar: Icon(
+                            isArchive
+                                ? Icons.folder_zip_rounded
+                                : Icons.visibility_rounded,
+                            size: 14,
+                            color: isArchive
+                                ? AppColors.accentAmber
+                                : AppColors.accentCyan,
+                          ),
                           label: Text(displayName, style: const TextStyle(fontSize: 11)),
-                          tooltip: 'Tap to open/download',
+                          tooltip: isArchive
+                              ? (context.isBangla ? 'প্রজেক্ট দেখুন / ডাউনলোড' : 'Inspect / Download Project')
+                              : (context.isBangla ? 'অ্যাপের ভেতরে দেখুন' : 'View / Download in App'),
                           onPressed: () => _openAttachment(context, att),
                         );
                       }).toList(),
@@ -379,10 +371,12 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 6,
                       children: assignment.links.map((link) {
-                        return Chip(
-                          avatar: const Icon(Icons.link, size: 14),
+                        return ActionChip(
+                          avatar: const Icon(Icons.open_in_new, size: 14, color: AppColors.accentCyan),
                           label: Text(link, style: const TextStyle(fontSize: 11)),
+                          onPressed: () => UrlHelper.launchURL(context, link),
                         );
                       }).toList(),
                     ),

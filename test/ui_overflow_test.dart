@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -33,6 +36,7 @@ import 'package:cse_pathfinder/ui/screens/assignments/student_assignments_screen
 import 'package:cse_pathfinder/ui/screens/auth/email_verification_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/career_quiz_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/challenge_runner_screen.dart';
+import 'package:cse_pathfinder/ui/screens/documents/document_viewer_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/discover_tab.dart';
 import 'package:cse_pathfinder/ui/screens/discover/quiz_result_screen.dart';
 import 'package:cse_pathfinder/ui/screens/discover/skill_gap_analyzer_screen.dart';
@@ -487,6 +491,27 @@ void main() {
         await checkScreen('StudentAssignmentsScreen ($lang)', const StudentAssignmentsScreen());
         await checkScreen('CreateAssignmentScreen ($lang)', const CreateAssignmentScreen());
         await checkScreen('AssignmentDetailScreen ($lang)', const AssignmentDetailScreen(assignmentId: 'ASN-2026-0001'));
+        final sampleArchive = Archive()
+          ..addFile(ArchiveFile('project/README.md', 15, utf8.encode('# Project Doc\n')))
+          ..addFile(ArchiveFile('project/main.dart', 27, utf8.encode('void main() { print(42); }\n')));
+        final zipBytes = Uint8List.fromList(ZipEncoder().encode(sampleArchive));
+        await checkScreen(
+          'DocumentViewerScreen ZIP ($lang)',
+          DocumentViewerScreen(
+            filePathOrUrl: 'capstone_project.zip',
+            fileName: 'capstone_project.zip',
+            title: 'Capstone Project Archive',
+            initialBytes: zipBytes,
+          ),
+        );
+        await checkScreen(
+          'DocumentViewerScreen TEXT ($lang)',
+          DocumentViewerScreen(
+            filePathOrUrl: 'main.dart',
+            fileName: 'main.dart',
+            initialBytes: Uint8List.fromList(utf8.encode('void main() => print("CSE Pathfinder");')),
+          ),
+        );
         await checkScreen('StudentTeachersScreen ($lang)', const StudentTeachersScreen());
         await checkScreen(
           'DocumentsScreen + UploadSheet ($lang)',

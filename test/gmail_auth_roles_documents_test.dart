@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cse_pathfinder/data/models/user_account.dart';
 import 'package:cse_pathfinder/data/models/document_model.dart';
 import 'package:cse_pathfinder/data/services/storage_service.dart';
+import 'package:cse_pathfinder/data/services/supabase_storage_service.dart';
 import 'package:cse_pathfinder/providers/account_provider.dart';
 import 'package:cse_pathfinder/providers/assignment_provider.dart';
 import 'package:cse_pathfinder/providers/document_provider.dart';
@@ -437,6 +438,63 @@ void main() {
       );
       expect(filteredByDept.any((a) => a.id == aSem2.id), isTrue);
       expect(filteredByDept.any((a) => a.id == aSem4.id), isTrue);
+    });
+  });
+
+  group('Requirement 8: In-App Document & Project Archive Support', () {
+    test('Storage helpers classify document, image, office, code, and project files', () {
+      expect(
+        SupabaseStorageService.extractExtension('documents/1712345678901_thesis_final.PDF?token=abc'),
+        'pdf',
+      );
+      expect(
+        SupabaseStorageService.displayFileName('user1/documents/1712345678901_project_src.zip?t=1'),
+        'project_src.zip',
+      );
+      expect(SupabaseStorageService.classifyExtension('report.pdf'), 'PDF');
+      expect(SupabaseStorageService.classifyExtension('slides.pptx'), 'OFFICE');
+      expect(SupabaseStorageService.classifyExtension('diagram.PNG'), 'IMAGE');
+      expect(SupabaseStorageService.classifyExtension('main.dart'), 'TEXT');
+      expect(SupabaseStorageService.classifyExtension('project.zip'), 'ZIP');
+      expect(SupabaseStorageService.classifyExtension('bundle.rar'), 'ARCHIVE');
+      expect(SupabaseStorageService.isViewableInApp('paper.docx'), isTrue);
+      expect(SupabaseStorageService.isViewableInApp('project.zip'), isTrue);
+      expect(SupabaseStorageService.isViewableInApp('installer.exe'), isFalse);
+    });
+
+    test('DocumentProvider accepts project ZIP and code uploads within 25MB limit', () async {
+      final docProvider = DocumentProvider();
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(DocumentProvider.supportedMimeTypes['zip'], 'application/zip');
+      expect(DocumentProvider.supportedMimeTypes['rar'], 'application/vnd.rar');
+
+      final uploadedZip = await docProvider.uploadDocument(
+        title: 'Final CSE Capstone Project Archive',
+        fileName: 'capstone_project_v1.zip',
+        fileType: 'ZIP',
+        fileSizeBytes: 5 * 1024 * 1024,
+        senderId: 'CSE-STU-10001',
+        senderName: 'Anik Hasan',
+        senderRole: UserRole.student,
+        recipientId: 'CSE-TEA-10025',
+        recipientName: 'Dr. Shafiur Rahman',
+        recipientRole: UserRole.teacher,
+        category: DocumentCategory.assignmentAttachment,
+        semester: 4,
+        message: 'Complete source code zip for review and download.',
+      );
+
+      expect(uploadedZip.fileType, 'ZIP');
+      expect(uploadedZip.recipientId, 'CSE-TEA-10025');
+      expect(
+        docProvider.getReceivedDocuments('CSE-TEA-10025').any((d) => d.id == uploadedZip.id),
+        isTrue,
+      );
+      expect(
+        docProvider.getSentDocuments('CSE-STU-10001').any((d) => d.id == uploadedZip.id),
+        isTrue,
+      );
     });
   });
 }
