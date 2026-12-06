@@ -686,7 +686,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Edit Student Profile & ID'), findsOneWidget);
-    expect(find.text('Student ID (min 6 digits)'), findsOneWidget);
+    expect(find.text('Student ID (min 6 chars)'), findsOneWidget);
     expect(find.text('Send Gmail OTP'), findsOneWidget);
 
     await tester.tap(find.text('Send Gmail OTP'));
@@ -720,6 +720,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Student ID (min 6 digits)'), findsNothing);
+    expect(find.text('Student ID (min 6 chars)'), findsNothing);
   });
 }

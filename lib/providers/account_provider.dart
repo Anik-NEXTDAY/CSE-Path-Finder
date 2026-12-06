@@ -113,8 +113,10 @@ class AccountProvider extends ChangeNotifier {
     return RegExp(r'[0-9]').allMatches(value).length;
   }
 
-  /// Validates a student's custom preferred ID (must have at least 6 digits,
-  /// only letters/digits/hyphens, max 32 chars, and never mimic Teacher/Admin prefixes).
+  /// Validates a student's custom preferred ID (must have at least 6 alphanumeric
+  /// characters excluding hyphens, at least 1 digit, only letters/digits/hyphens,
+  /// max 32 chars, and never mimic Teacher/Admin prefixes).
+  /// Accepts formats such as `23CSE008`, `2201045`, `221-15-5123`, `CSE-STU-2201045`.
   static String? validateCustomStudentId(
     String raw, {
     bool isBangla = false,
@@ -140,10 +142,16 @@ class AccountProvider extends ChangeNotifier {
           ? 'টিচার বা অ্যাডমিন আইডি ফরম্যাট ব্যবহার করা যাবে না'
           : 'Student ID cannot use Teacher or Admin prefixes (CSE-TEA- / CSE-ADM-)';
     }
-    if (countDigits(normalized) < 6) {
+    final alnumLength = normalized.replaceAll('-', '').length;
+    if (alnumLength < 6) {
       return isBangla
-          ? 'স্টুডেন্ট আইডিতে কমপক্ষে ৬টি সংখ্যা (digit) থাকতে হবে'
-          : 'Student ID must contain at least 6 digits (e.g. 2201045)';
+          ? 'স্টুডেন্ট আইডি কমপক্ষে ৬ অক্ষরের হতে হবে (যেমন: 23CSE008 বা 2201045)'
+          : 'Student ID must be at least 6 characters long (e.g. 23CSE008 or 2201045)';
+    }
+    if (countDigits(normalized) < 1) {
+      return isBangla
+          ? 'স্টুডেন্ট আইডিতে কমপক্ষে একটি সংখ্যা (0-9) থাকতে হবে (যেমন: 23CSE008)'
+          : 'Student ID must contain at least one digit (e.g. 23CSE008 or 2201045)';
     }
     return null;
   }
@@ -477,6 +485,9 @@ class AccountProvider extends ChangeNotifier {
       return true;
     }
     if (RegExp(r'^\d{6,}$').hasMatch(trimmed)) {
+      return true;
+    }
+    if (RegExp(r'^\d{2,}[A-Z]{2,}\d+$', caseSensitive: false).hasMatch(trimmed)) {
       return true;
     }
     return false;

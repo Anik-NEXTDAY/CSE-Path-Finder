@@ -859,14 +859,14 @@ class _SplashOnboardingScreenState extends State<SplashOnboardingScreen> {
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   labelText: context.isBangla
-                      ? 'পছন্দের স্টুডেন্ট আইডি (কমপক্ষে ৬টি সংখ্যা)'
-                      : 'Preferred Student ID (min 6 digits)',
+                      ? 'পছন্দের স্টুডেন্ট আইডি (কমপক্ষে ৬ অক্ষর)'
+                      : 'Preferred Student ID (min 6 chars)',
                   hintText: context.isBangla
-                      ? 'যেমন: 2201045 বা CSE-STU-2201045'
-                      : 'e.g. 2201045 or CSE-STU-2201045',
+                      ? 'যেমন: 23CSE008 বা 2201045'
+                      : 'e.g. 23CSE008 or 2201045',
                   helperText: context.isBangla
-                      ? 'শুধুমাত্র শিক্ষার্থীদের জন্য (কমপক্ষে ৬টি সংখ্যা বাধ্যতামূলক)'
-                      : 'For Students only — minimum 6 digits required',
+                      ? 'শুধুমাত্র শিক্ষার্থীদের জন্য (কমপক্ষে ৬ অক্ষর ও সংখ্যা থাকতে হবে)'
+                      : 'For Students only — minimum 6 characters (letters & digits)',
                   prefixIcon: const Icon(Icons.badge_outlined),
                 ),
                 onChanged: (val) => _studentPreferredId = val,

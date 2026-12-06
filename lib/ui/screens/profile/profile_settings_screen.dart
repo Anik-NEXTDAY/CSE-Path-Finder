@@ -1167,9 +1167,9 @@ class ProfileSettingsScreen extends StatelessWidget {
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
                         labelText: isBangla
-                            ? 'স্টুডেন্ট আইডি (কমপক্ষে ৬টি সংখ্যা)'
-                            : 'Student ID (min 6 digits)',
-                        hintText: 'e.g. 2201045 or CSE-STU-2201045',
+                            ? 'স্টুডেন্ট আইডি (কমপক্ষে ৬ অক্ষর)'
+                            : 'Student ID (min 6 chars)',
+                        hintText: 'e.g. 23CSE008 or 2201045',
                         prefixIcon: const Icon(Icons.badge_outlined),
                       ),
                     ),

@@ -674,13 +674,17 @@ void main() {
   group('Requirement 10: Custom 6-Digit Student ID & Gmail OTP Password Change', () {
     test('Student custom ID validation enforces minimum 6 digits, format, and uniqueness', () async {
       expect(AccountProvider.validateCustomStudentId('12345'), isNotNull);
-      expect(AccountProvider.validateCustomStudentId('ABC123'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('23CSE'), isNotNull);
+      expect(AccountProvider.validateCustomStudentId('ABCDEF'), isNotNull);
       expect(AccountProvider.validateCustomStudentId('CSE-TEA-123456'), isNotNull);
       expect(AccountProvider.validateCustomStudentId('CSE-ADM-123456'), isNotNull);
       expect(AccountProvider.validateCustomStudentId('1234 56'), isNotNull);
 
+      expect(AccountProvider.validateCustomStudentId('23CSE008'), isNull);
       expect(AccountProvider.validateCustomStudentId('2201045'), isNull);
+      expect(AccountProvider.validateCustomStudentId('221-15-5123'), isNull);
       expect(AccountProvider.validateCustomStudentId('cse-stu-202201'), isNull);
+      expect(AccountProvider.normalizeCustomStudentId(' 23cse008 '), '23CSE008');
       expect(AccountProvider.normalizeCustomStudentId(' cse-stu-202201 '), 'CSE-STU-202201');
 
       final provider = AccountProvider();
